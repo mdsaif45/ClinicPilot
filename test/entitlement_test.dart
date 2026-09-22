@@ -1,5 +1,4 @@
 import 'package:clinic_pilot/core/database/app_database.dart';
-import 'package:clinic_pilot/core/database/database_provider.dart';
 import 'package:clinic_pilot/core/entitlement/entitlement_model.dart';
 import 'package:clinic_pilot/core/entitlement/entitlement_provider.dart';
 import 'package:clinic_pilot/core/entitlement/entitlement_service.dart';
