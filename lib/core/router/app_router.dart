@@ -27,6 +27,7 @@ import '../../features/inventory/presentation/inventory_screen.dart';
 import '../../features/settings/presentation/doctor_profile_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/onboarding/presentation/onboarding_plan_screen.dart';
 import '../../features/onboarding/providers/onboarding_provider.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../features/dashboard/presentation/widgets/notification_center_sheet.dart';
@@ -61,7 +62,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     // its job until setup is finished.
     redirect: (context, state) {
       final done = ref.read(onboardingCompleteProvider).value ?? isDone;
-      if (!done && state.matchedLocation != '/onboarding') return '/onboarding';
+      if (!done &&
+          state.matchedLocation != '/onboarding' &&
+          state.matchedLocation != '/onboarding/plan') {
+        return '/onboarding';
+      }
       if (done && state.matchedLocation == '/onboarding') return '/dashboard';
       return null;
     },
@@ -69,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding/plan',
+        builder: (context, state) => const OnboardingPlanScreen(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

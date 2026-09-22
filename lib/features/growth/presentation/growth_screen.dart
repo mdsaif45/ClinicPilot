@@ -8,6 +8,10 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/services/list_pdf_export_service.dart';
 import '../../../core/widgets/export_action.dart';
 import '../../../core/widgets/export_format_sheet.dart';
+import '../../../core/entitlement/entitlement_model.dart';
+import '../../../core/entitlement/entitlement_provider.dart';
+import '../../../core/widgets/feature_lock.dart';
+import '../../settings/presentation/widgets/pro_upgrade_sheet.dart';
 import '../../../core/widgets/period_selector.dart';
 import '../providers/growth_provider.dart';
 
@@ -114,6 +118,16 @@ class GrowthScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isProProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Growth Overview')),
+        body: FeatureLockedView(
+          feature: AppFeature.growthHub,
+          onUpgrade: () => ProUpgradeSheet.show(context),
+        ),
+      );
+    }
+
     final analyticsAsync = ref.watch(growthAnalyticsProvider);
     final range = ref.watch(periodProvider).dateRange;
 

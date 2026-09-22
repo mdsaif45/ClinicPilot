@@ -15,9 +15,13 @@ import 'package:clinic_pilot/features/clinics/presentation/add_edit_clinic_dialo
 import 'package:clinic_pilot/features/clinics/presentation/clinics_screen.dart';
 import 'package:clinic_pilot/features/clinics/providers/clinic_provider.dart';
 import 'package:clinic_pilot/features/growth/presentation/clinic_comparison_screen.dart';
+import 'package:clinic_pilot/features/growth/presentation/growth_hub_screen.dart';
+import 'package:clinic_pilot/features/growth/presentation/growth_screen.dart';
 import 'package:clinic_pilot/features/growth/presentation/profit_summary_screen.dart';
 import 'package:clinic_pilot/features/growth/providers/clinic_comparison_provider.dart';
+import 'package:clinic_pilot/features/growth/providers/growth_provider.dart';
 import 'package:clinic_pilot/features/growth/providers/profit_provider.dart';
+import 'package:clinic_pilot/features/growth/providers/review_provider.dart';
 import 'package:clinic_pilot/features/settings/presentation/widgets/pro_upgrade_sheet.dart';
 
 class _FakeActiveClinicIdNotifier extends ActiveClinicIdNotifier {
@@ -47,6 +51,35 @@ List<Override> _overridesFor(EntitlementState state) => [
         netProfit: 0,
         dailyProfit: {},
         daysWithActivity: 0,
+      ),
+    ),
+  ),
+  growthAnalyticsProvider.overrideWith(
+    (ref) => Stream.value(
+      const GrowthAnalytics(
+        dailyRevenueMap: {},
+        dailyExpenseMap: {},
+        referralSourceCount: {},
+        diseaseFrequency: {},
+        totalNewPatients: 0,
+        totalRepeatPatients: 0,
+        totalRevenue: 0,
+        totalExpenses: 0,
+        netProfit: 0,
+        totalPatients: 0,
+        dailyPatientMap: {},
+        daysInPeriod: 30,
+      ),
+    ),
+  ),
+  reviewStatsProvider.overrideWithValue(
+    const AsyncData(
+      ReviewStats(
+        totalAsked: 0,
+        totalReviewed: 0,
+        thisMonthReviewed: 0,
+        averageRating: 0.0,
+        conversionRate: 0.0,
       ),
     ),
   ),
@@ -368,5 +401,52 @@ void main() {
         expect(find.byType(ProUpgradeSheet), findsNothing);
       },
     );
+  });
+
+  group('Growth Hub & Overview — growthHub gate', () {
+    testWidgets('free tier sees locked preview in GrowthHubScreen', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Scaffold(body: GrowthHubScreen()),
+        const EntitlementState(),
+      );
+
+      expect(find.text('Growth Intelligence Suite'), findsOneWidget);
+      expect(find.text('Start 14-Day Free Pro Trial'), findsOneWidget);
+      expect(find.text('Upgrade to Pro Now'), findsOneWidget);
+      expect(find.text('Included in the Growth Suite:'), findsOneWidget);
+    });
+
+    testWidgets('free tier sees FeatureLockedView on GrowthScreen', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const GrowthScreen(),
+        const EntitlementState(),
+      );
+
+      expect(find.byType(FeatureLockedView), findsOneWidget);
+      expect(find.text('Upgrade to ClinicPilot Pro'), findsOneWidget);
+    });
+
+    testWidgets('pro tier reaches full GrowthHubScreen content', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const Scaffold(body: GrowthHubScreen()),
+        EntitlementState(
+          tier: SubscriptionTier.proActive,
+          subscriptionExpiryDate: DateTime.now().add(const Duration(days: 30)),
+        ),
+      );
+
+      expect(find.text('Growth Intelligence Suite'), findsNothing);
+      expect(find.text('Growth Overview'), findsOneWidget);
+      expect(find.text('PRACTICE PERFORMANCE'), findsOneWidget);
+    });
   });
 }

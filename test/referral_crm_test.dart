@@ -1,5 +1,6 @@
 import 'package:clinic_pilot/core/database/app_database.dart';
 import 'package:clinic_pilot/core/database/database_provider.dart';
+import 'package:clinic_pilot/core/entitlement/entitlement_provider.dart';
 import 'package:clinic_pilot/core/theme/app_theme.dart';
 import 'package:clinic_pilot/features/growth/presentation/referral_crm_screen.dart';
 import 'package:clinic_pilot/features/growth/providers/referral_crm_provider.dart';
@@ -76,6 +77,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            isProProvider.overrideWithValue(true),
             referralContactsProvider.overrideWith((ref) => Stream.value([])),
           ],
           child: MaterialApp(
@@ -124,6 +126,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
+              isProProvider.overrideWithValue(true),
               referralContactsProvider.overrideWith(
                 (ref) => Stream.value([testPartner]),
               ),
@@ -209,6 +212,7 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
+                isProProvider.overrideWithValue(true),
                 referralContactsProvider.overrideWith(
                   (ref) => Stream.value(partners),
                 ),

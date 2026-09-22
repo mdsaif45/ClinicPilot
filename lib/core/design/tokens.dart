@@ -71,6 +71,14 @@ abstract class FinanceColors {
   static const Color redBorder = Color(0xFFFFCDD2);
 }
 
+/// Brand accents for official UPI payment provider apps.
+abstract class UpiBrandColors {
+  static const Color phonePe = Color(0xFF5F259F);
+  static const Color googlePay = Color(0xFF1A73E8);
+  static const Color paytm = Color(0xFF00B9F5);
+  static const Color bhim = Color(0xFF00796B);
+}
+
 /// Semantic accents for data categories.
 ///
 /// Charts and stat cards need several distinguishable colours, but they must

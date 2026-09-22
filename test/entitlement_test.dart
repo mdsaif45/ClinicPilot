@@ -1,6 +1,7 @@
 import 'package:clinic_pilot/core/database/app_database.dart';
 import 'package:clinic_pilot/core/database/database_provider.dart';
 import 'package:clinic_pilot/core/entitlement/entitlement_model.dart';
+import 'package:clinic_pilot/core/entitlement/entitlement_provider.dart';
 import 'package:clinic_pilot/core/entitlement/entitlement_service.dart';
 import 'package:clinic_pilot/core/theme/app_theme.dart';
 import 'package:clinic_pilot/core/widgets/pro_badge.dart';
@@ -49,6 +50,7 @@ void main() {
       final state = EntitlementState(
         tier: SubscriptionTier.proTrial,
         trialStartDate: now.subtract(const Duration(days: 5)),
+        trialDurationDays: 30,
       );
 
       expect(state.isPro, isTrue);
@@ -63,6 +65,13 @@ void main() {
       );
       expect(state.isFeatureUnlocked(AppFeature.multiClinicManagement), isTrue);
       expect(state.isFeatureUnlocked(AppFeature.bulkExportXlsx), isTrue);
+
+      // Default 14-day trial
+      final state14 = EntitlementState(
+        tier: SubscriptionTier.proTrial,
+        trialStartDate: now.subtract(const Duration(days: 5)),
+      );
+      expect(state14.daysRemainingInTrial, inInclusiveRange(8, 9));
     });
 
     test('expired Pro Trial falls back gracefully without Pro privileges', () {
@@ -249,6 +258,72 @@ void main() {
       expect(state.planName, 'annual_pro');
       expect(state.subscriptionExpiryDate, isNotNull);
     });
+
+    test('effectiveCurrentTime enforces monotonic high-water mark against clock tampering', () {
+      final futureTime = DateTime.now().add(const Duration(days: 10));
+      final state = EntitlementState(
+        tier: SubscriptionTier.proTrial,
+        trialStartDate: DateTime.now().subtract(const Duration(days: 2)),
+        lastObservedTime: futureTime,
+      );
+
+      // Even though system clock is earlier, effectiveCurrentTime must not go backwards
+      expect(
+        state.effectiveCurrentTime.isAtSameMomentAs(futureTime) ||
+            state.effectiveCurrentTime.isAfter(futureTime),
+        isTrue,
+      );
+    });
+
+    test('24-hour post-trial special offer pricing and expiration countdown', () {
+      final now = DateTime.now();
+      final activeOfferState = EntitlementState(
+        tier: SubscriptionTier.proExpired,
+        hasUsedTrial: true,
+        postTrialOfferExpiryDate: now.add(const Duration(hours: 12)),
+      );
+
+      expect(activeOfferState.isPostTrialOfferActive, isTrue);
+      expect(activeOfferState.annualPlanPrice, 1499);
+      expect(activeOfferState.annualPlanRegularPrice, 1999);
+      expect(activeOfferState.postTrialOfferRemaining.inHours, inInclusiveRange(11, 12));
+
+      final expiredOfferState = EntitlementState(
+        tier: SubscriptionTier.proExpired,
+        hasUsedTrial: true,
+        postTrialOfferExpiryDate: now.subtract(const Duration(hours: 1)),
+      );
+
+      expect(expiredOfferState.isPostTrialOfferActive, isFalse);
+      expect(expiredOfferState.annualPlanPrice, 1999);
+      expect(expiredOfferState.postTrialOfferRemaining, Duration.zero);
+    });
+
+    test('startTrial creates 14-day trial and records hasUsedTrial', () async {
+      await service.startTrial(db, durationDays: 14);
+      final state = await service.getEntitlementState(db);
+
+      expect(state.tier, SubscriptionTier.proTrial);
+      expect(state.isPro, isTrue);
+      expect(state.hasUsedTrial, isTrue);
+      expect(state.daysRemainingInTrial, inInclusiveRange(13, 14));
+    });
+
+    test('UPI activation activates Pro, stores UTR, and sets expiry', () async {
+      await service.activateSubscription(
+        db,
+        plan: 'annual_pro',
+        durationMonths: 12,
+        utr: '123456789012',
+      );
+
+      final state = await service.getEntitlementState(db);
+      expect(state.tier, SubscriptionTier.proActive);
+      expect(state.isPro, isTrue);
+      expect(state.lastPaymentUtr, '123456789012');
+      expect(state.planName, 'annual_pro');
+      expect(state.subscriptionExpiryDate, isNotNull);
+    });
   });
 
   group('Entitlement Widget Tests', () {
@@ -267,16 +342,18 @@ void main() {
     testWidgets(
       'SubscriptionStatusCard renders in Settings with trial countdown',
       (tester) async {
-        final container = ProviderContainer(
-          overrides: [databaseProvider.overrideWithValue(db)],
+        final now = DateTime.now();
+        final trialState = EntitlementState(
+          tier: SubscriptionTier.proTrial,
+          trialStartDate: now.subtract(const Duration(days: 2)),
+          trialDurationDays: 14,
         );
 
-        const service = EntitlementService();
-        await service.initializeTrialIfNeeded(db);
-
         await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
+          ProviderScope(
+            overrides: [
+              entitlementStreamProvider.overrideWith((ref) => Stream.value(trialState)),
+            ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,
               home: const Scaffold(body: SubscriptionStatusCard()),
@@ -295,13 +372,13 @@ void main() {
     testWidgets(
       'ProUpgradeSheet renders pricing plans, guarantee, and voucher section',
       (tester) async {
-        final container = ProviderContainer(
-          overrides: [databaseProvider.overrideWithValue(db)],
-        );
+        const freeState = EntitlementState();
 
         await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
+          ProviderScope(
+            overrides: [
+              entitlementStreamProvider.overrideWith((ref) => Stream.value(freeState)),
+            ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,
               home: Scaffold(
@@ -343,20 +420,17 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        const service = EntitlementService();
-        await service.activateSubscription(
-          db,
-          plan: 'annual_pro',
-          durationMonths: 12,
-        );
-
-        final container = ProviderContainer(
-          overrides: [databaseProvider.overrideWithValue(db)],
+        final proState = EntitlementState(
+          tier: SubscriptionTier.proActive,
+          planName: 'annual_pro',
+          subscriptionExpiryDate: DateTime.now().add(const Duration(days: 300)),
         );
 
         await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
+          ProviderScope(
+            overrides: [
+              entitlementStreamProvider.overrideWith((ref) => Stream.value(proState)),
+            ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,
               home: Scaffold(

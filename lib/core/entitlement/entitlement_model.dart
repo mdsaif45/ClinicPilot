@@ -46,7 +46,10 @@ enum AppFeature {
   multiClinicManagement,
 
   /// Bulk Excel / XLSX export of practice records (CSV and PDF remain free).
-  bulkExportXlsx;
+  bulkExportXlsx,
+
+  /// Practice Intelligence & Growth Suite (rush heatmaps, disease analytics, retention trends).
+  growthHub;
 
   String get displayName {
     switch (this) {
@@ -62,6 +65,8 @@ enum AppFeature {
         return 'Multi-Clinic Management';
       case AppFeature.bulkExportXlsx:
         return 'Bulk Excel (XLSX) Export';
+      case AppFeature.growthHub:
+        return 'Growth Intelligence Suite';
     }
   }
 
@@ -79,33 +84,59 @@ enum AppFeature {
         return 'Add and manage 2 or more clinics with independent rosters and accounting.';
       case AppFeature.bulkExportXlsx:
         return 'Export comprehensive audit-ready spreadsheets for tax and practice analysis.';
+      case AppFeature.growthHub:
+        return 'OPD rush heatmaps, disease analytics, patient retention rates, and practice velocity.';
     }
   }
 }
 
 /// Immutable state capturing current subscription and entitlement status.
 class EntitlementState {
-  static const int defaultTrialDurationDays = 30;
+  static const int defaultTrialDurationDays = 14;
+  static const int standardAnnualPrice = 1999;
+  static const int specialPostTrialAnnualPrice = 1499;
+  static const int standardMonthlyPrice = 199;
 
   final SubscriptionTier tier;
   final DateTime? trialStartDate;
+  final int trialDurationDays;
+  final DateTime? lastObservedTime;
+  final DateTime? postTrialOfferExpiryDate;
+  final bool hasUsedTrial;
   final DateTime? subscriptionExpiryDate;
   final String? planName;
   final String? redeemedCode;
+  final String? lastPaymentUtr;
 
   const EntitlementState({
     this.tier = SubscriptionTier.free,
     this.trialStartDate,
+    this.trialDurationDays = defaultTrialDurationDays,
+    this.lastObservedTime,
+    this.postTrialOfferExpiryDate,
+    this.hasUsedTrial = false,
     this.subscriptionExpiryDate,
     this.planName,
     this.redeemedCode,
+    this.lastPaymentUtr,
   });
+
+  /// The effective current time accounting for device clock anti-tamper.
+  /// If the device clock is moved backwards, effective time cannot regress
+  /// behind the highest observed timestamp ([lastObservedTime]).
+  DateTime get effectiveCurrentTime {
+    final now = DateTime.now();
+    if (lastObservedTime != null && lastObservedTime!.isAfter(now)) {
+      return lastObservedTime!;
+    }
+    return now;
+  }
 
   /// Whether the doctor currently has Pro access (active subscription or active trial).
   bool get isPro {
     if (tier == SubscriptionTier.proActive) {
       if (subscriptionExpiryDate != null) {
-        return DateTime.now().isBefore(subscriptionExpiryDate!);
+        return effectiveCurrentTime.isBefore(subscriptionExpiryDate!);
       }
       return true; // Lifetime or open subscription
     }
@@ -118,33 +149,66 @@ class EntitlementState {
   /// Whether the doctor is in the trial tier.
   bool get isTrial => tier == SubscriptionTier.proTrial;
 
-  /// Whether the 30-day trial period has elapsed.
+  /// Whether the trial period has elapsed (evaluating against anti-tamper monotonic time).
   bool get isTrialExpired {
     if (tier == SubscriptionTier.proExpired) return true;
     if (tier != SubscriptionTier.proTrial) return false;
     if (trialStartDate == null) return false;
 
-    final expiry = trialStartDate!.add(
-      const Duration(days: defaultTrialDurationDays),
-    );
-    return DateTime.now().isAfter(expiry);
+    final expiry = trialStartDate!.add(Duration(days: trialDurationDays));
+    return effectiveCurrentTime.isAfter(expiry);
   }
 
-  /// Number of whole days remaining in the 30-day trial.
+  /// Exact expiry time for the active trial.
+  DateTime? get trialExpiryDate {
+    if (trialStartDate == null) return null;
+    return trialStartDate!.add(Duration(days: trialDurationDays));
+  }
+
+  /// Number of whole days remaining in the trial.
   int get daysRemainingInTrial {
-    if (trialStartDate == null) return defaultTrialDurationDays;
-    final expiry = trialStartDate!.add(
-      const Duration(days: defaultTrialDurationDays),
-    );
-    final diff = expiry.difference(DateTime.now()).inDays;
+    if (trialStartDate == null) return trialDurationDays;
+    final expiry = trialStartDate!.add(Duration(days: trialDurationDays));
+    final diff = expiry.difference(effectiveCurrentTime).inDays;
     return diff < 0 ? 0 : (diff + 1); // +1 so the last day shows 1 day left
+  }
+
+  /// Exact duration remaining in the trial.
+  Duration get trialRemainingDuration {
+    final expiry = trialExpiryDate;
+    if (expiry == null) return Duration.zero;
+    final diff = expiry.difference(effectiveCurrentTime);
+    return diff.isNegative ? Duration.zero : diff;
   }
 
   /// Progress fraction (from 0.0 to 1.0) of trial remaining for visual progress bars.
   double get trialRemainingFraction {
     final remaining = daysRemainingInTrial;
-    return (remaining / defaultTrialDurationDays).clamp(0.0, 1.0);
+    return (remaining / trialDurationDays).clamp(0.0, 1.0);
   }
+
+  /// Whether the 24-hour special discount offer (₹1,499 vs ₹1,999) is currently active.
+  bool get isPostTrialOfferActive {
+    if (postTrialOfferExpiryDate == null) return false;
+    return effectiveCurrentTime.isBefore(postTrialOfferExpiryDate!);
+  }
+
+  /// Remaining duration for the 24-hour special offer.
+  Duration get postTrialOfferRemaining {
+    if (postTrialOfferExpiryDate == null) return Duration.zero;
+    final diff = postTrialOfferExpiryDate!.difference(effectiveCurrentTime);
+    return diff.isNegative ? Duration.zero : diff;
+  }
+
+  /// Current effective price for the annual plan in INR (₹1,499 during 24h offer, else ₹1,999).
+  int get annualPlanPrice =>
+      isPostTrialOfferActive ? specialPostTrialAnnualPrice : standardAnnualPrice;
+
+  /// Standard regular price for the annual plan in INR (₹1,999).
+  int get annualPlanRegularPrice => standardAnnualPrice;
+
+  /// Standard monthly plan price in INR (₹199).
+  int get monthlyPlanPrice => standardMonthlyPrice;
 
   /// Badge label for UI chips.
   String get badgeLabel {
@@ -180,7 +244,7 @@ class EntitlementState {
   /// Human-readable billing frequency or pricing descriptor.
   String get formattedBillingCycle {
     if (tier == SubscriptionTier.free) return 'Free Forever';
-    if (isTrial) return '30-Day Evaluation';
+    if (isTrial) return '$trialDurationDays-Day Evaluation';
     if (planName == 'monthly_pro') return '₹199 / month';
     if (planName == 'annual_pro') return '₹1,999 / year';
     if (planName == 'lifetime') return 'One-Time License';
@@ -211,7 +275,7 @@ class EntitlementState {
       'Dec',
     ];
     final formatted = '${date.day} ${months[date.month - 1]} ${date.year}';
-    final diff = date.difference(DateTime.now()).inDays;
+    final diff = date.difference(effectiveCurrentTime).inDays;
     if (diff > 0) {
       return '$formatted ($diff days remaining)';
     } else if (diff == 0) {
@@ -234,17 +298,28 @@ class EntitlementState {
   EntitlementState copyWith({
     SubscriptionTier? tier,
     DateTime? trialStartDate,
+    int? trialDurationDays,
+    DateTime? lastObservedTime,
+    DateTime? postTrialOfferExpiryDate,
+    bool? hasUsedTrial,
     DateTime? subscriptionExpiryDate,
     String? planName,
     String? redeemedCode,
+    String? lastPaymentUtr,
   }) {
     return EntitlementState(
       tier: tier ?? this.tier,
       trialStartDate: trialStartDate ?? this.trialStartDate,
+      trialDurationDays: trialDurationDays ?? this.trialDurationDays,
+      lastObservedTime: lastObservedTime ?? this.lastObservedTime,
+      postTrialOfferExpiryDate:
+          postTrialOfferExpiryDate ?? this.postTrialOfferExpiryDate,
+      hasUsedTrial: hasUsedTrial ?? this.hasUsedTrial,
       subscriptionExpiryDate:
           subscriptionExpiryDate ?? this.subscriptionExpiryDate,
       planName: planName ?? this.planName,
       redeemedCode: redeemedCode ?? this.redeemedCode,
+      lastPaymentUtr: lastPaymentUtr ?? this.lastPaymentUtr,
     );
   }
 }

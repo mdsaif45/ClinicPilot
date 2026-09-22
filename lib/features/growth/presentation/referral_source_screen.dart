@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/entitlement/entitlement_model.dart';
+import '../../../core/entitlement/entitlement_provider.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/feature_lock.dart';
 import '../../../core/widgets/period_selector.dart';
 import '../../../core/widgets/section_header.dart';
+import '../../settings/presentation/widgets/pro_upgrade_sheet.dart';
 import '../providers/referral_provider.dart';
 
 class ReferralSourceScreen extends ConsumerWidget {
@@ -15,6 +19,16 @@ class ReferralSourceScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isProProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Referral Source')),
+        body: FeatureLockedView(
+          feature: AppFeature.growthHub,
+          onUpgrade: () => ProUpgradeSheet.show(context),
+        ),
+      );
+    }
+
     final analyticsAsync = ref.watch(referralAnalyticsProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
