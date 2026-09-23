@@ -335,9 +335,19 @@ class GrowthHubScreen extends ConsumerWidget {
                 const SizedBox(height: Spacing.md),
               ],
 
+              AppButton.primary(
+                label:
+                    entitlement.isPostTrialOfferActive
+                        ? 'Claim Offer: ₹1,499/year'
+                        : 'Upgrade to ClinicPilot Pro',
+                icon: Icons.workspace_premium,
+                fullWidth: true,
+                onPressed: () => ProUpgradeSheet.show(context),
+              ),
               if (!entitlement.hasUsedTrial) ...[
-                AppButton.primary(
-                  label: 'Start 14-Day Free Pro Trial',
+                const SizedBox(height: Spacing.sm),
+                AppButton.outlined(
+                  label: 'Or Start 14-Day Free Pro Trial',
                   icon: Icons.rocket_launch_outlined,
                   fullWidth: true,
                   onPressed: () async {
@@ -346,22 +356,6 @@ class GrowthHubScreen extends ConsumerWidget {
                         .read(entitlementControllerProvider.notifier)
                         .startTrial(durationDays: 14);
                   },
-                ),
-                const SizedBox(height: Spacing.xs),
-                AppButton.text(
-                  label: 'Upgrade to Pro Now',
-                  fullWidth: true,
-                  onPressed: () => ProUpgradeSheet.show(context),
-                ),
-              ] else ...[
-                AppButton.primary(
-                  label:
-                      entitlement.isPostTrialOfferActive
-                          ? 'Claim Offer: ₹1,499/year'
-                          : 'Upgrade to ClinicPilot Pro',
-                  icon: Icons.workspace_premium,
-                  fullWidth: true,
-                  onPressed: () => ProUpgradeSheet.show(context),
                 ),
               ],
             ],

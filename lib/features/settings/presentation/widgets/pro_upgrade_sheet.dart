@@ -1089,9 +1089,9 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
                   ),
                 ),
                 const SizedBox(height: Spacing.sm),
-                AppButton.primary(
+                AppButton.outlined(
                   label: 'Start 14-Day Free Pro Trial',
-                  icon: Icons.play_arrow_rounded,
+                  icon: Icons.rocket_launch_outlined,
                   fullWidth: true,
                   onPressed: () async {
                     AppHaptics.selection();

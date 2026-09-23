@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/config/app_config_provider.dart';
 import '../../../../core/design/tokens.dart';
 import '../../../../core/entitlement/entitlement_provider.dart';
 import '../../../../core/services/app_haptics.dart';
@@ -77,6 +78,17 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
   }
 
   Future<void> _handleAppLaunch(UpiApp app) async {
+    final isTampered = ref.read(isConfigTamperedProvider);
+    if (isTampered) {
+      setState(() {
+        _errorMessage =
+            'Security Warning: Application integrity check failed. Direct payments are disabled on modified builds.';
+      });
+      return;
+    }
+
+    final config = ref.read(appConfigProvider);
+
     AppHaptics.selection();
     setState(() {
       _selectedAppName = app.displayName;
@@ -88,6 +100,8 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
       transactionRef: _transactionRef,
       transactionNote: 'ClinicPilot Pro (${widget.planTitle})',
       app: app,
+      merchantVpa: config.payment.merchantVpa,
+      merchantName: config.payment.merchantName,
     );
 
     if (!mounted) return;
@@ -154,14 +168,15 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
   }
 
   Future<void> _copyUpiId() async {
+    final config = ref.read(appConfigProvider);
     AppHaptics.selection();
-    await _upiService.copyUpiIdToClipboard();
+    await _upiService.copyUpiIdToClipboard(config.payment.merchantVpa);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Merchant UPI ID copied to clipboard: clinicpilot@icici'),
+      SnackBar(
+        content: Text('Merchant UPI ID copied: ${config.payment.merchantVpa}'),
         behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -234,6 +249,34 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
             ),
 
             const SizedBox(height: Spacing.md),
+
+            if (ref.watch(isConfigTamperedProvider)) ...[
+              Container(
+                padding: const EdgeInsets.all(Spacing.md),
+                decoration: BoxDecoration(
+                  color: scheme.errorContainer,
+                  borderRadius: Radii.mdAll,
+                  border: Border.all(color: scheme.error),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.gpp_bad_outlined, color: scheme.onErrorContainer),
+                    const SizedBox(width: Spacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Security Warning: Application integrity check failed. Direct in-app payments are disabled on modified builds.',
+                        style: TextStyle(
+                          color: scheme.onErrorContainer,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: Spacing.md),
+            ],
 
             // Plan Summary Card
             AppCard(
@@ -355,7 +398,7 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
                     ],
                   ),
                   SelectableText(
-                    UpiPaymentService.defaultMerchantVpa,
+                    ref.watch(appConfigProvider).payment.merchantVpa,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: scheme.primary,
