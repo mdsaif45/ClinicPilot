@@ -9,9 +9,15 @@
 
 ---
 
+## Correction note (2026-12-08)
+
+> The navigation decision below is **accurate and implemented** as described. One incidental factual correction only: the case-taking screen is referred to below as an "18-section" record (originally written as 17). The shipped authoring screen declares exactly **18** sections (`_sectionTitles`, `lib/features/clinical/presentation/master_case_taking_screen.dart`). Nothing else in this ADR is affected.
+
+---
+
 ## Context
 A clinical consultation involves continuous multitasking. A doctor operating ClinicPilot rarely follows a linear, single-screen path:
-1. While taking an elaborate 17-section homeopathic case record on the **Patients** tab, the doctor may need to briefly switch to the **Inventory** tab to verify the current stock and expiry date of a remedy.
+1. While taking an elaborate 18-section homeopathic case record on the **Patients** tab, the doctor may need to briefly switch to the **Inventory** tab to verify the current stock and expiry date of a remedy.
 2. A walk-in patient at the clinic door may prompt a sudden switch to the **Finances** tab to settle a pending cash memo, after which the doctor immediately returns to the clinical case in progress.
 3. The doctor may inspect daily clinic metrics on the **Dashboard**, tap into a patient profile, review growth charts in **Growth**, and return.
 

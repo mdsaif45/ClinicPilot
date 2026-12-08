@@ -15,6 +15,7 @@ erDiagram
     Clinics ||--o{ CashMemos : "revenue booked at (clinicId)"
     Clinics ||--o{ Expenses : "costs allocated to (clinicId)"
     Clinics ||--o{ Medicines : "stock held at (clinicId)"
+    Clinics ||--o{ Camps : "camp run by (clinicId)"
 
     Patients ||--o{ Visits : "has encounters (patientId)"
     Patients ||--o{ CashMemos : "billed to (patientId)"
@@ -29,7 +30,8 @@ erDiagram
     Visits ||--o{ Prescriptions : "issues prescriptions (visitId)"
     Visits ||--o{ Investigations : "orders lab tests (visitId)"
 
-    Camps ||--o{ Footfalls : "records camp attendees (campId)"
+    Clinics ||--o{ Footfalls : "logs walk-in enquiries at (clinicId)"
+    Patients ||--o| Footfalls : "enquiry converted into (convertedPatientId)"
 ```
 
 ### 1.1 Referential Integrity Enforcement
@@ -76,7 +78,7 @@ Represents the patient identity. Decouples the human identity from specific clin
 | `patientCode` | `TEXT` | `DEFAULT ''` | Auto-generated sequential code shown in UI (e.g. `P-2026-00042`). |
 | `serialNo` | `TEXT` | `DEFAULT ''` | Manual register number written on paper files. Unique per clinic via explicit unique composite index `idx_patients_clinic_serial`. |
 | `name` | `TEXT` | `NOT NULL` | Full patient name. |
-| `phone` | `TEXT` | `NOT NULL` | Primary mobile number; indexed for sub-millisecond search. |
+| `phone` | `TEXT` | `NOT NULL` | Primary mobile number; indexed (`idx_patients_phone`) for lookup during registration. |
 | `whatsapp` | `TEXT` | `NULL` | WhatsApp messaging number for prescriptions and recalls. |
 | `email` | `TEXT` | `NULL` | Email address for digital invoices and communications. |
 | `age` | `INTEGER` | `NOT NULL` | Age in years at registration. |
@@ -175,7 +177,7 @@ Captures operational costs categorized by overhead type and clinic allocation.
 | :--- | :--- | :--- | :--- |
 | `id` | `TEXT` | `PRIMARY KEY` | Expense UUID. |
 | `clinicId` | `TEXT` | `REFERENCES Clinics(id)` | Attributed clinic location. |
-| `category` | `TEXT` | `NOT NULL` | `Rent`, `Electricity`, `Staff Salary`, `Medicine Purchase`, `Marketing`, `Camp`, `Internet`, `Miscellaneous`. |
+| `category` | `TEXT` | `NOT NULL` | `Rent`, `Electricity`, `Staff Salary`, `Medicine Purchase`, `Furniture`, `Marketing`, `Camp`, `Internet`, `Travel`, `Miscellaneous`. |
 | `subcategory` | `TEXT` | `NULL` | Sub-category tag (e.g. camp name for camp ROI tracking). |
 | `amount` | `REAL` | `NOT NULL` | Expenditure amount. |
 | `paymentMethod` | `TEXT` | `DEFAULT 'Cash'` | Payment mode. |
@@ -189,21 +191,21 @@ Captures operational costs categorized by overhead type and clinic allocation.
 
 | Table Name | Primary Purpose | Key Fields & Relationships |
 | :--- | :--- | :--- |
-| **`PatientCaseRecords`** | Master 17-section homeopathic case record envelope. | `patientId` (FK), `recordDate`, `chiefComplaintsJson`, `hpi`, `pastHistoryJson`, `familyHistoryJson`, `physicalGeneralsJson`, `mentalGeneralsJson`, `lifestyleJson`, `clinicalExamJson`, `miasmaticAnalysisJson`, `caseTotalityJson`, `baselinePrescriptionJson`. |
+| **`PatientCaseRecords`** | Master 18-section homeopathic case record envelope. | `patientId` (FK), `recordDate`, `chiefComplaintsJson`, `hpi`, `pastHistoryJson`, `familyHistoryJson`, `developmentalHistoryJson`, `physicalGeneralsJson`, `mentalGeneralsJson`, `lifestyleJson`, `clinicalExamJson`, `miasmaticAnalysisJson`, `caseTotalityJson`, `baselinePrescriptionJson`, `investigationsJson`, `followUpNotes`, `outcome`. |
 | **`Complaints`** | Normalized active complaints mirror for rapid indexing. | `patientId` (FK), `visitId` (FK), `complaintName`, `location`, `sensation`, `aggravatingFactors`, `amelioratingFactors`, `severity` (1-10), `status` (Active, Improving, Resolved). |
 | **`Prescriptions`** | Normalized active prescriptions mirror for dispensing. | `patientId` (FK), `visitId` (FK), `remedyName`, `potency`, `doseCount`, `frequency`, `vehicle`, `durationDays`. |
 | **`Investigations`** | Diagnostic laboratory tests and attached reports. | `patientId` (FK), `visitId` (FK), `testCategory`, `testName`, `numericValue`, `unit`, `refRangeMin`, `refRangeMax`, `flag` (Normal, High, Low), `reportAttachments` (JSON list). |
-| **`Camps`** | Community health screening camps. | `name`, `location`, `startDate`, `endDate`, `leadDoctor`, `budget`, `sponsor`. |
-| **`Footfalls`** | Daily clinic walk-in traffic logging. | `clinicId` (FK), `date`, `totalFootfall`, `newEnquiries`, `campConversions`. |
-| **`ReferralContacts`**| Medical specialist & practitioner CRM directory. | `name`, `specialty`, `phone`, `email`, `hospitalAffiliation`, `patientCount`. |
-| **`ReviewRequests`** | Automated Google Review marketing pipeline. | `patientId` (FK), `clinicId` (FK), `requestedAt`, `status` (Sent, Opened, Completed). |
-| **`Settings`** | Global key-value operational configuration. | `key` (PK), `value`, `updatedAt`. Keys include `monthly_revenue_goal`, `currency_symbol`. |
+| **`Camps`** | Community health screening camps. | `name`, `date`, `location`, `cost`, `attendance`, `clinicId` (FK, nullable), `notes`. |
+| **`Footfalls`** | One row per clinic walk-in / enquiry, with conversion tracking. | `clinicId` (FK), `date`, `name`, `phone`, `disease`, `convertedPatientId` (FK, nullable), `notes`. |
+| **`ReferralContacts`**| Medical specialist & practitioner directory. | `name`, `contactPerson`, `category`, `phone`, `address`, `lastVisitedDate`, `visitCount`, `referralCount`, `isActive`, `notes`. |
+| **`ReviewRequests`** | Google Review request tracking. | `patientId` (FK), `clinicId` (FK, nullable), `requestedAt`, `reviewedAt`, `rating` (1-5), `platform` (default `google`). |
+| **`Settings`** | Global key-value operational configuration. | `key` (PK), `value`, `updatedAt`. Seeded keys: `monthly_revenue_goal`, `monthly_new_patient_goal`, `active_clinic_id`, `currency_symbol`, `db_schema_version`. `currency_symbol` is seeded but not read anywhere — currency is hardcoded to the rupee in `Formatters`. |
 
 ---
 
 ## 3. High-Performance Indexing Strategy
 
-To guarantee **sub-millisecond query responses** on low-end Android mobile devices with thousands of patient records, ClinicPilot enforces explicit composite and covering B-Tree indices:
+To keep list and report queries responsive on low-end Android devices with thousands of patient records, ClinicPilot creates explicit composite B-Tree indices (no benchmark numbers have been measured):
 
 ```sql
 -- Encounters: Optimized for Dashboard daily lists, monthly ranges, and patient timelines
@@ -250,15 +252,18 @@ graph TD
         
         subgraph JSON Columns
             C1[chiefComplaintsJson: List&lt;ChiefComplaintDetail&gt;]
-            C2[hpiPackedJson: HpiDetails + Metadata]
+            C2[hpi: HpiDetails + Metadata, written from hpiPackedJson]
             C3[pastHistoryJson: PastHistoryDetails]
             C4[familyHistoryJson: FamilyHistoryDetails]
-            C5[physicalGeneralsJson: PhysicalGenerals]
-            C6[mentalGeneralsJson: MentalGenerals]
-            C7[lifestyleJson: LifestyleHistoryDetails]
-            C8[clinicalExamJson: ClinicalExamVitals]
-            C9[caseTotalityPackedJson: CaseTotality + Assessment]
-            C10[baselinePrescriptionJson: PrescriptionPlanDetails]
+            C5[developmentalHistoryJson: DevelopmentalHistoryDetails]
+            C6[physicalGeneralsJson: PhysicalGenerals]
+            C7[mentalGeneralsJson: MentalGenerals]
+            C8[lifestyleJson: LifestyleHistoryDetails]
+            C9[clinicalExamJson: ClinicalExamVitals]
+            C10[miasmaticAnalysisJson: MiasmaticAnalysis]
+            C11[caseTotalityJson: CaseTotality + Assessment, written from caseTotalityPackedJson]
+            C12[baselinePrescriptionJson: PrescriptionPlanDetails]
+            C13[investigationsJson / followUpNotes / outcome]
         end
     end
 ```
@@ -284,13 +289,13 @@ factory PhysicalGenerals.fromJson(Map<String, dynamic> json) {
   );
 }
 ```
-If a user upgrades from an earlier release where symptoms were free-text, the parser automatically reorganizes legacy text into modern structured attributes with zero data loss.
+If a user upgrades from an earlier release where symptoms were free-text, the parser folds the legacy text into the modern structured attributes rather than dropping it.
 
 ---
 
 ## 5. Schema Migration Strategy (v1 through v18)
 
-ClinicPilot maintains a linear, rigorously tested migration pipeline inside `app_database.dart`:
+ClinicPilot maintains a linear migration pipeline inside `app_database.dart`, covered by `test/migration_test.dart`:
 
 ```mermaid
 graph LR
@@ -298,9 +303,12 @@ graph LR
     v2 --> v5[v5: Per-Clinic Serial No]
     v5 --> v9[v9: Case Records JSON]
     v9 --> v15[v15: Baseline Triage]
-    v15 --> v17[v17: GST Tax Invoicing]
-    v17 --> v18[v18: Barcode Scanning]
+    v15 --> v16[v16: Medicines Inventory]
+    v16 --> v17[v17: GST Tax Invoicing]
+    v17 --> v18[v18: Barcode Column]
 ```
+
+`onUpgrade` carries 17 branches, `from < 2` through `from < 18`.
 
 ### 5.1 Step-by-Step Upgrade Path Reference
 

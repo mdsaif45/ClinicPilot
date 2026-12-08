@@ -117,7 +117,7 @@ We chose **Drift (formerly Moor) over SQLite** as ClinicPilot’s primary persis
 - **Web Platform Complexity**: Running SQLite in modern browsers requires WebAssembly (`sqlite3.wasm`) and SharedArrayBuffer web worker configurations.
 
 ### Mitigation Strategies
-- Provide an encrypted, atomic backup and restore engine (`.cpbak` container via `BackupContainerService`) that allows seamless database migration between devices.
+- Provide an atomic backup and restore engine (`.cpbak` container via `BackupContainerService`) that allows seamless database migration between devices. **The container is not encrypted**: it is a plain ZIP holding a gzipped `database.json` plus media in cleartext, protected only by a SHA-256 integrity checksum that is verified before a restore is applied. See ADR-006 for the encryption gap and the proposed remedy.
 - Maintain pre-compiled Drift outputs checked into version control for CI speed, enforcing build cleanliness in PR gates.
 - Isolate connection implementations cleanly under `lib/core/database/connection/` with conditional compilation (`native.dart` vs. `web.dart`).
 

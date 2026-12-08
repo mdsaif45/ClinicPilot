@@ -1,22 +1,32 @@
+> **Status: PLAN / SCOPE DOCUMENT — not a description of shipped behaviour.**
+> This file is not linked from [`docs/README.md`](./README.md) and parts of it describe intent rather than code.
+> The following capabilities named below are **NOT IMPLEMENTED** in the codebase:
+> ESC/POS thermal printing (58mm / 80mm) — printing is the `printing` / `pdf` packages, i.e. the OS print dialog and PDF only;
+> backup encryption — the `.cpbak` container is a plain ZIP with a SHA-256 integrity hash, not an encrypted archive;
+> per-feature gating — `EntitlementState.isFeatureUnlocked(AppFeature)` ignores its argument, so all 7 `AppFeature` values collapse to one Pro boolean (see the note above §2's matrix);
+> backend/gateway payment verification — there is no payment SDK; Pro is granted locally after an unverified UTR is typed in;
+> automated Google Drive sync — the connector is written but **cannot authenticate**: no OAuth client id is configured and the UI asks the doctor to paste an access token by hand, so the Drive half of the Pro cloud-sync perk is not deliverable today. WebDAV and local-folder sync do work.
+> Backlog and sequencing: [`docs/roadmap/roadmap.md`](./roadmap/roadmap.md).
+
 ┌───────────────────────────────────────────────────────────────────────────────┐
 │                           1. FREE (Free Forever)                              │
 │  "Everything a solo doctor needs to run their clinical practice offline"      │
 │  • Unlimited patients, visits, and case sheets                                │
-│  • Full 17-section homeopathic case taking engine                             │
+│  • Full 18-section homeopathic case taking engine                             │
 │  • Full medicine inventory & stock alerts                                     │
-│  • Cash memo billing & thermal receipts                                       │
+│  • Cash memo billing & PDF / OS print-dialog receipts                         │
 │  • Single clinic management (Primary clinic)                                  │
-│  • Manual encrypted local backup & restore                                    │
+│  • Manual local backup & restore (plain `.cpbak`, NOT encrypted)              │
 ├───────────────────────────────────────────────────────────────────────────────┤
-│                        2. TRIAL (30-Day Full Preview)                         │
-│  "Every Pro perk unlocked for 30 days upon first onboarding"                  │
+│                        2. TRIAL (14-Day Full Preview)                         │
+│  "Every Pro perk unlocked for 14 days upon first onboarding"                  │
 │  • Clear banner showing trial status & countdown                              │
-│  • Option to pause or extend with a beta code                                 │
+│  • Option to extend with a beta code (pause: not built)                                    │
 │  • Zero credit card required                                                  │
 ├───────────────────────────────────────────────────────────────────────────────┤
 │                              3. PRO (Paid / Voucher)                          │
 │  "Practice Automation, Multi-Clinic Intelligence, and Prestige Branding"      │
-│  • Automated background cloud sync (Google Drive / WebDAV)                    │
+│  • Automated cloud sync (WebDAV / folder; Drive not built)                    │
 │  • Multi-clinic management (2+ clinics with comparative analytics)            │
 │  • Branded PDF letterheads (Clinic logo + doctor digital signature)           │
 │  • Advanced Tax & P&L profit intelligence                                     │
@@ -74,11 +84,11 @@ class UpiPaymentService {
 
 #### The Zero-Failure Activation Guarantee (Non-Negotiable):
 Doctors often practice in clinics with intermittent or zero internet. A network timeout or server glitch during payment verification must **never** block a paying doctor.
-- **Instant Local Verification**: As soon as the doctor enters their 12-digit UPI UTR / Transaction Reference ID from their payment app, Pro activates **immediately**.
+- **Instant Local Verification**: As soon as the doctor enters their 12-digit UPI UTR / Transaction Reference ID from their payment app, Pro activates **immediately**. *Nothing verifies that UTR* — there is no payment SDK or gateway callback in the app, and a blank UTR becomes `UPI-<timestamp>`. Activation is an unverified local grant, by design of the offline-first approach.
 - **Triple-Redundant Persistence**:
   1. Primary: Drift SQLite `settings` table.
   2. Secondary: Hardware-backed Android Keystore / iOS Keychain via `FlutterSecureStorage`.
-  3. Tertiary: Local encrypted Hive storage.
+  3. Tertiary: Local Hive storage.
 - **Self-Healing Recovery**: If the SQLite database is cleared or restored from a partial backup, the app detects the disparity on boot and automatically restores the Pro license from hardware secure storage.
 - **Disaster Recovery Backup**: Full `.cpbak` backups export the `settings` table, ensuring that restoring data on a new phone restores the doctor's Pro status.
 
@@ -88,20 +98,30 @@ Doctors often practice in clinics with intermittent or zero internet. A network 
 | **System Date Rollback** (Doctor sets device clock back by 2 months to extend trial) | **Monotonic High-Water Mark Clock**: Tracks `lastObservedTime`. The app only advances time forward based on the maximum observed timestamp. Rolling back device time has zero effect. |
 | **Clear App Data / Reinstall to Reset Trial** | `hasUsedTrial` is mirrored to `FlutterSecureStorage` (persists on device hardware) so a reinstall recognizes the device has already consumed its trial. |
 | **Direct SQLite Database Editing** | SQLite values are compared against the Keystore. Any mismatch triggers self-healing from the encrypted hardware store. |
+| **Signed Configuration** | Entitlement config is HMAC-signed and re-verified on load. *Caveat*: the HMAC key ships inside the binary (XOR-`0x5C` obfuscation), so this is obfuscation, not a trust boundary. |
 | **Complete Reverse-Engineering / APK Modding** | In any client-only offline app, a hacker with an APK decompiler (smali patcher) can modify bytecode. To make the app truly uncrackable, a **backend license verification server** is required (detailed in Section 4 below). |
 
 ---
 
 ## 2. Feature Gating & Account Level Enforcement Matrix
 
+> **Status: INTENDED GRANULARITY — NOT ENFORCED BY THE CODE.** The matrix below reads as
+> if each `AppFeature` value carries its own enforcement rule. It does not.
+> `EntitlementState.isFeatureUnlocked(AppFeature)` **ignores its argument**: it returns
+> `true` when the account is Pro (trial or active) and `false` otherwise. All 7 `AppFeature`
+> values therefore collapse to a single Pro boolean, and the per-feature `Code Location`
+> column records *where the check is called*, not a distinct rule. Treat the per-feature
+> columns as the target design; per-feature entitlement is backlog
+> ([`docs/roadmap/roadmap.md`](./roadmap/roadmap.md)).
+
 | Feature Module | Free Plan | 14-Day Free Trial | Pro Active (Annual / Monthly) | Code Location & Enforcement |
 | :--- | :---: | :---: | :---: | :--- |
 | **Patient Directory & Roster** | Unlimited | Unlimited | Unlimited | 100% Free Forever (Doctor Data Guarantee) |
 | **Clinical Case Taking & Case Sheets** | Unlimited | Unlimited | Unlimited | 100% Free Forever |
 | **Prescriptions & Remedy Dispensing** | Unlimited | Unlimited | Unlimited | 100% Free Forever |
-| **Thermal Printing (58mm / 80mm)** | Unlimited | Unlimited | Unlimited | 100% Free Forever |
+| **Thermal Printing (58mm / 80mm)** | — | — | — | **NOT IMPLEMENTED.** No ESC/POS or Bluetooth printer code exists; printing goes through the `printing` / `pdf` packages (OS print dialog / PDF). Planned, not shipped. |
 | **Invoicing & Cash Memos** | Unlimited | Unlimited | Unlimited | 100% Free Forever |
-| **Manual Backups (`.cpbak`)** | Unlimited | Unlimited | Unlimited | 100% Free Forever |
+| **Manual Backups (`.cpbak`)** | Unlimited | Unlimited | Unlimited | 100% Free Forever (plain ZIP + SHA-256 integrity hash — the container itself is not encrypted) |
 | **CSV Export & PDF Prescription** | Unlimited | Unlimited | Unlimited | 100% Free Forever |
 | **Multi-Clinic Management** | 1 Clinic Only | Unlimited | Unlimited | Gated via `AppFeature.multiClinicManagement` in [`clinics_screen.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/features/clinics/presentation/clinics_screen.dart#L24) |
 | **Growth Hub Overview** | Locked Preview + Upgrade CTA | Full Access | Full Access | Gated via `AppFeature.growthHub` in [`growth_hub_screen.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/features/growth/presentation/growth_hub_screen.dart#L427) |
@@ -114,7 +134,7 @@ Doctors often practice in clinics with intermittent or zero internet. A network 
 | **Multi-Clinic Benchmarking** | Locked | Full Access | Full Access | Gated via `AppFeature.multiClinicComparison` in [`clinic_comparison_screen.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/features/growth/presentation/clinic_comparison_screen.dart) |
 | **Practice Tax & P&L Analytics** | Locked | Full Access | Full Access | Gated via `AppFeature.taxAnalytics` in [`profit_summary_screen.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/features/growth/presentation/profit_summary_screen.dart) |
 | **Bulk Excel (XLSX) Export** | Locked (CSV only) | Full Access | Full Access | Gated via `AppFeature.bulkExportXlsx` in [`export_format_sheet.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/core/widgets/export_format_sheet.dart#L71) |
-| **Automated Cloud Backup (Google Drive / WebDAV)** | Manual only | Full Access | Full Access | Gated via `AppFeature.cloudAutoSync` in [`cloud_backup_screen.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/features/settings/presentation/cloud_backup_screen.dart#L54) |
+| **Automated Cloud Backup (WebDAV / folder)** | Manual only | Full Access | Full Access | Gated via `AppFeature.cloudAutoSync` in [`cloud_backup_screen.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/features/settings/presentation/cloud_backup_screen.dart#L54). **Google Drive is not usable**: no OAuth client id is configured, so Drive sign-in cannot complete. |
 | **Custom Letterhead Branding** | Standard | Full Access | Full Access | Gated via `AppFeature.customLetterheadBranding` in [`letterhead_branding_screen.dart`](file:///d:/my-quests/side-projects/ClinicPilot/lib/features/settings/presentation/letterhead_branding_screen.dart#L54) |
 
 ---
@@ -182,8 +202,7 @@ If you want **100% uncrackable licensing with bank-verified UTRs**, the standard
 ## 5. Summary & Next Steps
 
 1. **Current Codebase Status**:
-   - Clean, zero linter warnings (`flutter analyze` &rarr; 0 issues).
-   - **614 / 614 tests passing** (100% pass rate).
+   - **620 test cases declared across 90 test files.** The suite has not been executed in this environment (no Flutter SDK available), so no pass rate, failure count or `flutter analyze` result is asserted here — run `flutter test` and `flutter analyze` locally for current numbers.
    - Fully committed to `main` (`7cbbee8` and `6e82e61`).
 2. **Action Items You Can Specify**:
    - **Destination UPI ID**: Provide your official merchant UPI VPA (e.g. `yourname@okhdfcbank` or `yourbusiness@icici`) whenever you are ready to receive real doctor payments.

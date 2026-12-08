@@ -1,11 +1,49 @@
 # ADR-004: Dynamic JSON Lineage & Backward-Compatible Case Record Architecture
 
 ## Metadata
-- **Status**: Accepted
+- **Status**: Accepted — **implemented, but the 17-dimension ontology below was superseded** (see *Correction note* below; the shipped case-taking screen has 18 sections)
 - **Date**: 2026-03-13
 - **Deciders**: Clinical Domain Architect, Data Architecture Lead, Principal Mobile Engineer
 - **Consulted**: Senior Homeopathic Consultants, Medical Informatics Specialists
 - **Informed**: Clinical Feature Team, Regulatory Documentation Group
+
+---
+
+## Correction note (2026-12-08)
+
+> **The storage architecture decided here did ship. The 17-dimension clinical ontology enumerated below did not — the authoring screen ships 18 sections with different titles.**
+> Everything from *Context* onward is preserved verbatim as the historical record of what was *decided* on 2026-03-13. Where it says "17 sections", read "18 sections" as shipped.
+
+Verified against the code at commit `8f1e8b9`. The authoritative list is `_sectionTitles` in `lib/features/clinical/presentation/master_case_taking_screen.dart`, which defines exactly **18** sections:
+
+1. Identification
+2. Chief Complaints
+3. Other Complaints
+4. History of Present Illness
+5. Past History
+6. Family History
+7. Developmental
+8. Physical Generals
+9. Mental General
+10. Vitals and Exam
+11. Miasmatic Analysis
+12. Case Totality
+13. Diagnosis
+14. Prescription
+15. Investigations
+16. Follow-Up
+17. Outcome
+18. Documentation
+
+| This ADR specified | What actually ships |
+| :--- | :--- |
+| **17** structured clinical dimensions | **18** sections in `_sectionTitles`. `docs/decisions/README.md` correctly summarises this ADR as "18-section"; the enumeration below is the stale one. |
+| §9 *Lifestyle, Diet & Environmental Exposures* as a top-level dimension | **No such section.** Lifestyle/diet material is captured inside Physical Generals. |
+| No dedicated diagnosis or free-form documentation dimension | Ships **Other Complaints**, **Diagnosis** and **Documentation** as distinct sections. |
+| §17 *Physical Media Attachments* | Named **Documentation** on the shipped screen. |
+| §12 *Case Totality & Repertorization Synthesis* (PQRS ranking, rubric synthesis) | Case Totality ships as **free-text fields only** (`repertoryUsed`, `rubricsSelected`, `repertorialResult`) plus a hardcoded ~50-name remedy autocomplete. There is **no repertory engine, no rubric database and no totality scoring algorithm** — see `docs/architecture/clinical-case-engine.md` §3 and `docs/roadmap/roadmap.md`. |
+
+The read-only case sheet exposes 13 section filters plus "All" — it is a viewing filter, not a second ontology.
 
 ---
 

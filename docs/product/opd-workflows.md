@@ -3,6 +3,8 @@
 > **A Minute-by-Minute Operational Blueprint of a High-Throughput Evening OPD Session**  
 > *Engineered for Solo Homeopathic & General Outpatient Practitioners Managing 30–50 Patients in 120–150 Minutes.*
 
+> **Status: PARTLY NOT IMPLEMENTED.** This document is a product walkthrough and describes intended behaviour. The following capabilities named below **do not exist in the codebase** and must not be read as shipped: the repertorization engine (rubric database, rubric search, totality scoring, remedy gradings — §4 captures these as free text only), ESC/POS / Bluetooth thermal label and receipt printing (printing is the OS print dialog and PDF generation only), cost-of-goods accounting in net profit, and rent accrual on the daily dashboard or closing report. Backups are **not encrypted and not zero-knowledge** (see §7.4). Unbuilt passages are fenced below with their own NOT IMPLEMENTED headers. Backlog and sequencing: `docs/roadmap/roadmap.md`.
+
 ---
 
 ## 1. The High-Velocity OPD Context
@@ -48,7 +50,7 @@ journey
     section Billing (<30s)
       One-tap Cash Memo calculation: 5: ClinicPilot
       Collect cash or show static UPI QR: 5: Doctor
-      Thermal print receipt / WhatsApp PDF: 5: ClinicPilot
+      Share receipt PDF on WhatsApp: 5: ClinicPilot
     section Reconciliation (21:30)
       Review cash tally vs UPI total: 5: Doctor
       Log clinic attendant tips / daily expense: 5: Doctor
@@ -70,7 +72,7 @@ Dr. Zaid arrives at the Babu Bazar chamber. The waiting area already has 12 pati
 ├─────────────────────────────────────────────────────────────┤
 │ TODAY'S PULSE                                               │
 │   Queue: 0 active     Footfall: 0 seen    Revenue: ₹0       │
-│   Target: ₹2,500/day  Rent/day: ₹115      Status: On Track  │
+│   Target: ₹2,500/day  Status: On Track                      │
 ├─────────────────────────────────────────────────────────────┤
 │ ⚠️ OVERDUE RECALL ALERTS (Active Clinic)                    │
 │   • Mohd. Rizwan (Allergic Rhinitis) — 4 days overdue [💬]  │
@@ -87,7 +89,8 @@ Dr. Zaid arrives at the Babu Bazar chamber. The waiting area already has 12 pati
    - The top app bar prominently displays the currently active clinic with a distinct location color badge (e.g. Emerald Green for *Babu Bazar*, Royal Blue for *Kidderpore High Road*).
    - If the doctor is at the alternate clinic, a single tap on the clinic header opens a modal to switch clinics. All subsequent patient queues, cash memos, stock inventories, and revenue statistics immediately filter to that physical facility.
 2. **Pulse & Target Inspection**:
-   - The dashboard displays today's operational targets: Daily break-even threshold (monthly rent ₹3,000 / 26 days = ₹115/day fixed cost), target revenue (₹2,500/day to reach ₹50,000/month net profit), and historical Tuesday average footfall.
+   - The dashboard displays today's revenue against the doctor's target (₹2,500/day to reach ₹50,000/month).
+   - *Not built:* a daily break-even threshold derived from rent (monthly rent ₹3,000 / 26 days = ₹115/day). The dashboard and profit providers do no rent arithmetic; only the clinic-comparison view prorates rent, by calendar days.
 3. **Recall Triage**:
    - The doctor reviews 3-5 critical overdue recall chips. If any of these patients are already waiting outside in the hallway, the doctor mentally notes their presence; if not, they can be contacted via 1-tap WhatsApp during a lull.
 
@@ -153,17 +156,15 @@ ClinicPilot provides a specialized **Dual-Speed Clinical Engine**:
 │ CHIEF COMPLAINT: Osteoarthritis bilateral knees             │
 │ Severity: [Mild] [Moderate] [● Severe]   Modality: < Cold   │
 ├─────────────────────────────────────────────────────────────┤
-│ 17-SECTION CASE TRIAGE (Tap to expand)                      │
+│ 18-SECTION CASE TRIAGE (Tap to expand)                      │
 │ [✓] 1. Identification      [✓] 8. Physical Generals         │
 │ [✓] 2. Chief Complaints    [●] 9. Mental Generals & Mind    │
 │ [ ] 3. History of Illness  [✓] 12. Miasmatic Analysis       │
 ├─────────────────────────────────────────────────────────────┤
-│ REPERTORIAL QUICK-TAGS & TOTALITY                           │
-│  Selected Rubrics (3):                                      │
-│  • Extremities - Pain - Knees - cold damp weather agg.      │
-│  • Mind - Anxiety - health about, despair of recovery       │
-│  • Generals - Warmth - amel. (Heat of bed relieves)         │
-│  Top Remedies: Rhus Tox (9/3) | Calc Carb (7/3) | Bry (6/2) │
+│ CASE TOTALITY (free-text fields)                            │
+│  Repertory used:     [ Kent                               ] │
+│  Rubrics selected:   [ Extremities - Pain - Knees - cold.. ] │
+│  Repertorial result: [ Rhus Tox / Calc Carb               ] │
 ├─────────────────────────────────────────────────────────────┤
 │ PRESCRIPTION SELECTION                                      │
 │  Remedy: [ Rhus Toxicodendron          ▼ ] Potency: [ 200C ]│
@@ -178,11 +179,17 @@ ClinicPilot provides a specialized **Dual-Speed Clinical Engine**:
   - `Better (>50%)` | `Status Quo (No Change)` | `Aggravated / Worse` | `New Symptoms Appeared`.
   - If "Better", the app prompts for *Placebo / Sac Lac* (Saccharum Lactis) continuation according to classical Organon posology rules.
 
-#### Step 2: 17-Section Symptom Triage & Rubric Selection
-- The case sheet is divided into 17 standardized clinical sections (Mental Generals, Physical Generals, Thermals, Desires/Aversions, Miasms, etc.).
+#### Step 2: 18-Section Symptom Triage
+- The case sheet is divided into 18 standardized clinical sections (Mental Generals, Physical Generals, Miasmatic Analysis, Case Totality, etc.).
 - Instead of forcing linear completion, sections are presented as collapsed chips with completion status badges.
-- **Instant Search Rubric Selector**: Doctor types `"cold agg"` -> The system surfaces matching classical rubrics across Kent and Boenninghausen repertories.
-- As rubrics are pinned, ClinicPilot runs an on-device totality scoring calculation, displaying the top candidate homeopathic simillimums with their numerical gradings.
+- The **Case Totality** section captures `repertory used`, `rubrics selected` and `repertorial result` as free text. Remedy-name entry is assisted by a small hardcoded Latin-name autocomplete list; there is no materia medica dataset.
+
+##### Rubric search & totality scoring — proposed design
+
+> **Status: NOT IMPLEMENTED.** None of this exists in the codebase. There is no rubric database, no full-text index, no Kent/Boenninghausen methodology engine, no remedy grading data and no scoring code. It is kept here as a design sketch for future work, not as a description of the app. See `docs/architecture/clinical-case-engine.md` §3 and `docs/roadmap/roadmap.md`.
+
+- **Instant Search Rubric Selector**: the doctor would type `"cold agg"` and the system would surface matching classical rubrics across Kent and Boenninghausen repertories.
+- As rubrics are pinned, an on-device totality scoring pass would display the top candidate simillimums with their numerical gradings, e.g. `Rhus Tox (9/3) | Calc Carb (7/3) | Bry (6/2)`.
 
 #### Step 3: Posology & Remedy Selection
 - Doctor selects the simillimum remedy (e.g. *Rhus Toxicodendron*).
@@ -203,8 +210,11 @@ Dr. Zaid turns around to his medicine stock rack. He pulls down the 100ml stock 
 1. **Real-Time Stock Depletion Check**:
    - As soon as *Rhus Tox 200C* is chosen, the screen indicates current batch availability: *"Stock: 45ml remaining (Batch: SBL-8942, Exp: 2029)"*.
    - If stock falls below the doctor's custom reorder threshold (e.g. < 15ml), a discreet amber badge appears: `Low Stock Alert`.
-2. **Automated Label Formatting**:
-   - For practices utilizing a desktop Bluetooth thermal label printer or mini sticker printer, ClinicPilot sends a compact ESC/POS print command for a medicine bottle label:
+2. **Automated Label Formatting** — *proposed design*:
+
+   > **Status: NOT IMPLEMENTED.** None of this exists in the codebase. There is no ESC/POS, Bluetooth or label-printer code and no such dependency. Shipped printing is the OS print dialog and PDF generation only. Backlog: `docs/roadmap/roadmap.md`.
+
+   - For practices using a Bluetooth thermal label printer or mini sticker printer, ClinicPilot would send a compact ESC/POS print command for a medicine bottle label:
      ```
      DR. ZAID'S CLINIC | Babu Bazar
      Pt: Shabana Khatoon (34F)  Date: 16-Sep-2026
@@ -213,7 +223,7 @@ Dr. Zaid turns around to his medicine stock rack. He pulls down the 100ml stock 
      Next Visit: 30-Sep-2026
      ```
 3. **Dispensing Confirmation**:
-   - Single tap on `Dispense & Bill`. Medicine is deducted from the local database ledger with zero lag.
+   - Single tap on `Dispense & Bill`. The medicine's current stock is decremented in the local database with zero lag. (This is an in-place update: there is no inventory transaction ledger or dispensing audit trail yet — see `docs/roadmap/roadmap.md`.)
 
 ---
 
@@ -238,7 +248,7 @@ The patient asks: *"Doctor, how much is the total?"* The doctor needs to present
 │  [● Cash: ₹250]     [ UPI / QR ]     [ Split / Pending ]    │
 ├─────────────────────────────────────────────────────────────┤
 │ ACTIONS                                                     │
-│  [ 🖨️ Thermal Print (2-Inch) ]   [ 📲 Share on WhatsApp ]   │
+│  [ 🖨️ Print / PDF ]            [ 📲 Share on WhatsApp ]   │
 │  [ ✓ Collect & Next Patient (Enter) ]                       │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -251,7 +261,8 @@ The patient asks: *"Doctor, how much is the total?"* The doctor needs to present
    - If **UPI** is selected, a single tap displays the doctor’s dynamic or static UPI QR code on screen. The patient scans directly from the doctor’s phone screen.
 3. **Receipt Delivery**:
    - **Option A (Paperless WhatsApp)**: One tap opens WhatsApp with a pre-formatted digital PDF bill and dosage instructions sent to the patient's phone number.
-   - **Option B (Thermal Receipt)**: Wireless print to a portable 58mm Bluetooth thermal printer sitting on the desk.
+   - **Option B (Paper)**: Print the bill through the operating system print dialog.
+   - *Not built:* wireless printing to a portable 58mm Bluetooth thermal printer — no Bluetooth or ESC/POS printing path exists.
 4. **Queue Advance**:
    - Doctor hits `Collect & Next Patient`. The patient profile closes, today's revenue counter increments by ₹250, and the search screen clears, ready for the next patient in the queue.
 
@@ -284,10 +295,9 @@ It is 9:30 PM. The final patient has left. Dr. Zaid needs to count the physical 
 │  • Vial Bottles Purchase:                ₹300.00            │
 │  Total Operating Expenses:                         - ₹400.00│
 │                                                             │
-│ FIXED RENT ACCRUAL (₹3,000 / 26 days):             - ₹115.38│
-│ ESTIMATED MEDICINE COST OF GOODS:                  - ₹480.00│
 ├─────────────────────────────────────────────────────────────┤
-│ ⭐ TODAY'S TRUE NET PROFIT:                       ₹6,404.62 │
+│ ⭐ TODAY'S NET (revenue − logged expenses):        ₹7,000.00 │
+│   (rent accrual & medicine cost of goods: not built)        │
 ├─────────────────────────────────────────────────────────────┤
 │ [ 🔒 Confirm & Close Clinic Session ]                       │
 └─────────────────────────────────────────────────────────────┘
@@ -298,10 +308,14 @@ It is 9:30 PM. The final patient has left. Dr. Zaid needs to count the physical 
 2. **Instant Expense Logging**:
    - Doctor logs any cash paid out from the drawer (e.g. ₹100 clinic cleaning or ₹300 medicine courier).
 3. **Net Profit Transparency**:
-   - Unlike generic software that shows ₹7,400 gross and fosters an illusion of wealth, ClinicPilot subtracts clinic fixed rent accrual and wholesale medicine depletion to show **₹6,404.62 true profit**.
+   - Unlike generic software that shows only ₹7,400 gross and fosters an illusion of wealth, ClinicPilot subtracts the expenses logged for the day to show a net figure.
+   - *Not built:* deducting fixed rent accrual and wholesale medicine depletion (cost of goods) from that net figure. There is no cost-of-goods model in the codebase, and the daily profit providers do no rent arithmetic — so today's net does **not** yet subtract medicine cost. Backlog: `docs/roadmap/roadmap.md`.
 4. **Session Lock & Auto-Backup**:
    - Tapping `Confirm & Close Clinic Session` locks today's records from accidental editing.
-   - If connected to cellular data or home Wi-Fi, ClinicPilot initiates an asynchronous, encrypted zero-knowledge snapshot of the SQLite database to the doctor's personal Google Drive container.
+   - If connected to cellular data or home Wi-Fi, ClinicPilot can write an asynchronous `.cpbak` snapshot of the database and media to a cloud target.
+   - **Security, stated accurately**: the `.cpbak` container is a **plain ZIP and is NOT encrypted** — it holds a gzipped `database.json` plus media files in cleartext, with a SHA-256 digest used for *integrity checking only*. There is no AES, no passphrase and no zero-knowledge property anywhere in the backup path. Treat a `.cpbak` file as sensitive cleartext patient data and store it accordingly.
+   - What *is* encrypted: the live database at rest, via SQLCipher AES-256, with a 32-byte random key held in platform secure storage. That key is **independent of the PIN / biometric app lock**.
+   - *Not usable today:* the Google Drive connector cannot authenticate — no OAuth client is configured, so the UI falls back to asking the doctor to paste a token by hand. WebDAV and local-folder targets are the working paths.
 5. **Doctor Peace of Mind**:
    - Dr. Zaid puts his phone in his pocket and heads home, completely organized, with zero paperwork left for midnight.
 
@@ -314,5 +328,5 @@ It is 9:30 PM. The final patient has left. Dr. Zaid needs to count the physical 
 | **Zero Cellular Reception** | Basements, thick concrete alleys | App operates 100% offline via local SQLite; no UI spinners or stalls. |
 | **Phone Battery Critical (<5%)** | Power outage, forgot power bank | Screen supports ultra-dark AMOLED high-contrast mode; database executes instant ACID writes on every field defocus. |
 | **Patient Has No Mobile Phone** | Elderly or pediatric patients | System permits saving with an auto-generated surrogate code (`NO-PHONE-XXXX`); mobile is never mandatory. |
-| **Printer Out of Paper / Bluetooth Disconnect** | Thermal paper roll exhausted | Fallback immediately to on-screen QR code or direct WhatsApp PDF share; consultation is never interrupted. |
+| **No Printer Available** | No printer paired, or the OS print dialog is unavailable | Fallback immediately to on-screen QR code or direct WhatsApp PDF share; consultation is never interrupted. |
 | **Emergency Case Interruption** | Walk-in acute asthma or trauma while examining chronic patient | Single-tap "Suspend Case" puts current case on temporary hold; launches acute intake in 1 tap; resumes suspended case seamlessly later. |

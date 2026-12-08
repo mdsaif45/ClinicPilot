@@ -1,5 +1,13 @@
 # Feature Matrix & Pragmatic Roadmap Analysis
 
+> **Status note — research document, not a capability statement.**
+> This file records market research, competitor benchmarking and strategic analysis.
+> Where it describes ClinicPilot's own capabilities, those descriptions were written
+> during analysis and are **not** a verified statement of what ships today. Several
+> are known to be wrong — notably backup encryption, the repertory engine, case-section
+> counts and test totals. For verified implementation status see
+> [`docs/project/progress.md`](../project/progress.md) §2 and §4.
+
 This document preserves and expands the core feature evaluation and pragmatic roadmap analysis for **ClinicPilot**. It evaluates candidate features against the real-world operational constraints of solo clinicians, comparing competitor capabilities against practice-growth priorities.
 
 ---
@@ -48,7 +56,7 @@ Two practical realities govern every feature decision in ClinicPilot:
 | **Dashboard** | Generic tile grid: patients, appointments, users, masters, settings, templates | **Implemented** (Richer analytical cards; streamlined layout) | High when focused on daily action items rather than dead metrics. |
 | **Patient Directory** | Searchable list, phone chips, age/sex filters, quick actions | **Implemented** (Includes area, disease tags, visit timelines) | Critical baseline for rapid lookup. |
 | **Appointments** | Time/Billing/Token queues, slot bookings, calendar availability | **Deliberately Deferred** | Low for walk-in practices; creates unnecessary overhead without a receptionist. |
-| **Case History** | Per-visit timeline, ICD diagnosis codes, tabs for summary/payments | **Implemented** (16-section Master Record, complaint severity logs) | High for therapeutic longitudinal tracking. |
+| **Case History** | Per-visit timeline, ICD diagnosis codes, tabs for summary/payments | **Implemented** (18-section Master Record, complaint severity logs) | High for therapeutic longitudinal tracking. |
 | **Add Case / Encounter** | Complaint chips, voice/photo capture, Rx writer, attachments | **Implemented** (Complaint progression, posology, pathology logs) | High when optimized for speed. |
 | **Finances / Billing** | Daily/Weekly/Monthly income, expenses, payment method split | **Implemented** (Cash memo, P&L, rent prorating, payment splits) | Critical for multi-branch financial clarity. |
 
@@ -108,8 +116,8 @@ Each candidate is evaluated across three parameters:
 ---
 
 ### Candidate F: Clinical Case Taking, Prescriptions & Media Attachments
-- **Description**: Complaint chips, 16-section homeopathic repertorisation, typed posology, and lab photo attachments.
-- **Evolution**: Initially deferred in v0.1 due to documentation complexity. Systematically engineered in v0.4–v0.8 using structured chip pickers, typeahead remedy selectors, and local encrypted camera storage to maintain sub-60-second encounter entry.
+- **Description**: Complaint chips, 18-section homeopathic case record, typed posology, and lab photo attachments. *(Repertorisation is free-text capture only — no repertory engine is built.)*
+- **Evolution**: Initially deferred in v0.1 due to documentation complexity. Systematically engineered in v0.4–v0.8 using structured chip pickers, typeahead remedy selectors, and local camera attachment storage to maintain sub-60-second encounter entry. *(Attachment files are not individually encrypted.)*
 - **Scoring**: **Impact: HIGH** | **Effort: LARGE** | **Risk: MEDIUM** (Mitigated via streamlined chip UI).
 
 ---
@@ -148,7 +156,7 @@ Each candidate is evaluated across three parameters:
 ---
 
 ### Candidate K: Security Hardening & Encryption at Rest
-- **Description**: Biometric / PIN app lock, on-device AES-256 database encryption via SQLCipher, and encrypted `.cpbak` archive exports.
+- **Description**: Biometric / PIN app lock and on-device AES-256 database encryption via SQLCipher. *(`.cpbak` archive exports are **not** encrypted — the container is a plain ZIP with a SHA-256 integrity checksum. See `SECURITY.md`.)*
 - **Merits**: Protects sensitive patient data against physical phone theft or snooping. Mandatory under modern health data privacy standards.
 - **Mitigation of Friction**: Biometric authentication with configurable session timeouts avoids repeated PIN entry during a busy clinic evening.
 - **Scoring**: **Impact: CRITICAL** | **Effort: MEDIUM** | **Risk: LOW to build; SEVERE not to build**.
