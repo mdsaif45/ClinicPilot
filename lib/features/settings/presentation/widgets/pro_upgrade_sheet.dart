@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/custom_badge.dart';
 import '../../providers/doctor_profile_provider.dart';
+import 'upi_payment_sheet.dart';
 
 /// Modal bottom sheet presenting either:
 /// 1. Enterprise Subscription & License Management (for Active Pro subscribers)
@@ -86,26 +87,48 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
     }
   }
 
-  Future<void> _handleSimulatedPurchase() async {
+  Future<void> _handleUpiPurchase(EntitlementState entitlement) async {
     AppHaptics.selection();
-    final plan = _selectedPlanIndex == 0 ? 'annual_pro' : 'monthly_pro';
-    final months = _selectedPlanIndex == 0 ? 12 : 1;
+    final isSpecial = entitlement.isPostTrialOfferActive && _selectedPlanIndex == 0;
+    final planId = _selectedPlanIndex == 0 ? 'annual_pro' : 'monthly_pro';
+    final planTitle = _selectedPlanIndex == 0 ? 'Annual Pro Plan' : 'Monthly Pro Plan';
+    final amount = _selectedPlanIndex == 0 ? entitlement.annualPlanPrice.toDouble() : 199.0;
 
-    await ref
-        .read(entitlementControllerProvider.notifier)
-        .activateSubscription(plan: plan, durationMonths: months);
-
-    if (!mounted) return;
-    AppHaptics.success();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'ClinicPilot Pro activated (${_selectedPlanIndex == 0 ? "Annual Plan" : "Monthly Plan"}).',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
+    final success = await UpiPaymentSheet.show(
+      context,
+      planId: planId,
+      planTitle: planTitle,
+      amount: amount,
+      isSpecialDiscount: isSpecial,
     );
-    Navigator.of(context).pop();
+
+    if (success == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _handleRestoreSubscription() async {
+    AppHaptics.selection();
+    final messenger = ScaffoldMessenger.of(context);
+    final restored = await ref.read(entitlementControllerProvider.notifier).restoreSubscription();
+    if (!mounted) return;
+    if (restored) {
+      AppHaptics.success();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Subscription successfully verified and restored!'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      Navigator.of(context).pop();
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('No previous active subscription found on this device.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _showSwitchPlanDialog(
@@ -494,12 +517,23 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
     }
   }
 
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours.toString().padLeft(2, '0');
+    final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
+    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    return '${hours}h ${minutes}m ${seconds}s';
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final entitlement =
         ref.watch(entitlementStreamProvider).value ?? const EntitlementState();
+
+    if (entitlement.isPostTrialOfferActive) {
+      ref.watch(entitlementTickerProvider);
+    }
 
     final isProActiveSubscriber = entitlement.isPro && !entitlement.isTrial;
 
@@ -856,6 +890,16 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
           onTap: () => _showTaxReceiptDialog(context, entitlement),
         ),
 
+        // Restore / Re-verify Subscription
+        _buildActionTile(
+          theme: theme,
+          scheme: scheme,
+          icon: Icons.restore_rounded,
+          title: 'Restore Subscription / Verify Payment',
+          subtitle: 'Recover active license from secure storage or re-enter UTR',
+          onTap: _handleRestoreSubscription,
+        ),
+
         // Redeem voucher code
         if (!_showCodeInput)
           _buildActionTile(
@@ -1012,6 +1056,102 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
             ),
           ),
           const SizedBox(height: Spacing.md),
+        ] else if (!entitlement.hasUsedTrial) ...[
+          // Free tier doctor who hasn't used trial yet
+          Container(
+            padding: const EdgeInsets.all(Spacing.md),
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer.withValues(alpha: 0.3),
+              borderRadius: Radii.mdAll,
+              border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.rocket_launch, size: 18, color: scheme.primary),
+                    const SizedBox(width: Spacing.xs),
+                    Text(
+                      'Try ClinicPilot Pro Free for 14 Days',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Spacing.xs),
+                Text(
+                  'Enjoy automated cloud sync, multi-clinic management, and growth analytics with no payment details required.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: Spacing.sm),
+                AppButton.outlined(
+                  label: 'Start 14-Day Free Pro Trial',
+                  icon: Icons.rocket_launch_outlined,
+                  fullWidth: true,
+                  onPressed: () async {
+                    AppHaptics.selection();
+                    final nav = Navigator.of(context);
+                    await ref
+                        .read(entitlementControllerProvider.notifier)
+                        .startTrial(durationDays: 14);
+                    if (mounted) nav.pop();
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Spacing.md),
+        ] else if (entitlement.isPostTrialOfferActive) ...[
+          // 24-hour special post-trial discount banner
+          Container(
+            padding: const EdgeInsets.all(Spacing.md),
+            decoration: BoxDecoration(
+              color: scheme.tertiaryContainer.withValues(alpha: 0.8),
+              borderRadius: Radii.mdAll,
+              border: Border.all(color: scheme.tertiary),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.local_offer, size: 16, color: scheme.onTertiaryContainer),
+                    const SizedBox(width: Spacing.xs),
+                    Text(
+                      'LIMITED TIME: 24-HOUR POST-TRIAL DISCOUNT',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: scheme.onTertiaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Spacing.xs),
+                Text(
+                  'Annual Pro is available for ₹1,499 instead of ₹1,999!',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: scheme.onTertiaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Special offer expires in: ${_formatDuration(entitlement.postTrialOfferRemaining)}',
+                  style: TextStyle(
+                    color: scheme.onTertiaryContainer,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Spacing.md),
         ],
 
         // Pricing Plans
@@ -1060,7 +1200,7 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              'SAVE 17%',
+                              entitlement.isPostTrialOfferActive ? 'SAVE 25%' : 'SAVE 17%',
                               style: TextStyle(
                                 color: scheme.onTertiary,
                                 fontSize: 9,
@@ -1071,19 +1211,48 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
                         ],
                       ),
                       const SizedBox(height: Spacing.xs),
-                      Text(
-                        '₹1,999',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: _selectedPlanIndex == 0 ? accentColor : null,
+                      if (entitlement.isPostTrialOfferActive) ...[
+                        Row(
+                          children: [
+                            Text(
+                              '₹1,999',
+                              style: TextStyle(
+                                decoration: TextDecoration.lineThrough,
+                                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(width: Spacing.xs),
+                            Text(
+                              '₹1,499',
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: _selectedPlanIndex == 0 ? accentColor : null,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      Text(
-                        'per year (~₹166/mo)',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                        Text(
+                          'per year (~₹125/mo)',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                      ] else ...[
+                        Text(
+                          '₹1,999',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: _selectedPlanIndex == 0 ? accentColor : null,
+                          ),
+                        ),
+                        Text(
+                          'per year (~₹166/mo)',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -1358,19 +1527,33 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
 
         // Primary Action Button
         AppButton.primary(
-          label:
-              _selectedPlanIndex == 0
-                  ? 'Upgrade to Annual Pro (₹1,999/yr)'
-                  : 'Upgrade to Monthly Pro (₹199/mo)',
+          label: _selectedPlanIndex == 0
+              ? (entitlement.isPostTrialOfferActive
+                  ? 'Upgrade to Annual Pro (₹1,499/yr)'
+                  : 'Upgrade to Annual Pro (₹1,999/yr)')
+              : 'Upgrade to Monthly Pro (₹199/mo)',
           icon: Icons.workspace_premium,
           fullWidth: true,
-          onPressed: _handleSimulatedPurchase,
+          onPressed: () => _handleUpiPurchase(entitlement),
         ),
         const SizedBox(height: Spacing.sm),
         AppButton.text(
           label: 'Continue with Free Plan',
           fullWidth: true,
           onPressed: () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(height: Spacing.xs),
+        Center(
+          child: TextButton(
+            onPressed: _handleRestoreSubscription,
+            child: Text(
+              'Already paid? Restore Subscription',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ),
       ],
     );

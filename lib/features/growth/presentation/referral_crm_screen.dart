@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/entitlement/entitlement_model.dart';
+import '../../../core/entitlement/entitlement_provider.dart';
 import '../../../core/services/app_haptics.dart';
 import '../../../core/services/contact_service.dart';
 import '../../../core/utils/formatters.dart';
@@ -11,6 +13,8 @@ import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_confirm_dialog.dart';
 import '../../../core/widgets/custom_badge.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/feature_lock.dart';
+import '../../settings/presentation/widgets/pro_upgrade_sheet.dart';
 import 'add_edit_referral_contact_dialog.dart';
 import '../providers/referral_crm_provider.dart';
 
@@ -75,6 +79,16 @@ class _ReferralCrmScreenState extends ConsumerState<ReferralCrmScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(isProProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Referral Network CRM')),
+        body: FeatureLockedView(
+          feature: AppFeature.growthHub,
+          onUpgrade: () => ProUpgradeSheet.show(context),
+        ),
+      );
+    }
+
     final contactsAsync = ref.watch(referralContactsProvider);
     final stats = ref.watch(referralCrmStatsProvider);
     final theme = Theme.of(context);

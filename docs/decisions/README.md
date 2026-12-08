@@ -23,7 +23,7 @@ stateDiagram-v2
 ```
 
 - **Proposed**: The decision is submitted for architectural review and under peer consideration.
-- **Accepted**: The decision has been approved, ratified, and implemented within the codebase.
+- **Accepted**: The decision has been approved and ratified. Acceptance records intent, not shipping status — check the index `Status` column, which flags any accepted decision that is not yet implemented in the codebase.
 - **Rejected**: The decision was evaluated and declined. The record remains for institutional memory.
 - **Superseded**: The decision was formerly accepted but has been superseded by a newer ADR (must cross-link to the succeeding record).
 - **Deprecated**: The decision is no longer active or relevant to the operational architecture.
@@ -55,9 +55,14 @@ Every ADR follows an uncompromising, production-grade structure:
 | [ADR-001](ADR-001-offline-first-sqlite.md) | **Offline-First Persistence via Drift SQLite Engine** | 2026-03-10 | **Accepted** | Core Architecture Team | Drift SQLite chosen over Realm, ObjectBox, Hive, and Firestore for schema migrations, strict ACID guarantees, and DISHA/HIPAA compliance. |
 | [ADR-002](ADR-002-zero-hardcoded-tokens.md) | **Centralized Design Tokens & Enforced Theme Compliance Gate** | 2026-03-11 | **Accepted** | Frontend & UI/UX Governance | Enforce strict zero-hardcoded-color rules across screens using semantic tokens, guarded by automated CI unit test `theme_compliance_test.dart`. |
 | [ADR-003](ADR-003-stateful-shell-navigation.md) | **GoRouter StatefulShellRoute for Multi-Branch State Preservation** | 2026-03-12 | **Accepted** | Client Navigation Team | Implement `StatefulShellRoute.indexedStack` across 5 primary branches with an independent top-bar clinic switcher without tab reloads. |
-| [ADR-004](ADR-004-case-record-synthesis.md) | **Dynamic JSON Lineage & Backward-Compatible Case Record Schema** | 2026-03-13 | **Accepted** | Clinical Domain & Data Architecture | Hybrid relational SQLite + versioned JSON columns storing the 17-section homeopathic case record, preserving historical record immutability. |
+| [ADR-004](ADR-004-case-record-synthesis.md) | **Dynamic JSON Lineage & Backward-Compatible Case Record Schema** | 2026-03-13 | **Accepted** | Clinical Domain & Data Architecture | Hybrid relational SQLite + versioned JSON columns storing the 18-section homeopathic case record, preserving historical record immutability. |
 | [ADR-005](ADR-005-multi-clinic-isolation.md) | **Active Clinic Tenancy Scoping & Cross-Clinic Aggregation** | 2026-03-14 | **Accepted** | Platform Architecture Team | Single local database multi-tenancy utilizing `clinic_id` filtering at the provider layer, maintaining strict partition while permitting aggregate practice analytics. |
-| [ADR-006](ADR-006-encrypted-backup.md) | **AES-GCM 256-bit Encrypted Local Container Backup (`.cpbak`)** | 2026-03-15 | **Accepted** | Security & Privacy Architecture | Password-derived AES-GCM 256-bit encrypted ZIP containers packaging database tables, SHA-256 manifests, and physical media with de-identification options. |
+| [ADR-006](ADR-006-encrypted-backup.md) | **AES-GCM 256-bit Encrypted Local Container Backup (`.cpbak`)** | 2026-03-15 | **Accepted — Not Implemented** | Security & Privacy Architecture | Decided: password-derived AES-GCM 256-bit encrypted ZIP containers with SHA-256 manifests and de-identification options. **Not built.** The shipped `.cpbak` container is an unencrypted ZIP (`BackupContainerService` hardcodes `isEncrypted: false` and uses a passwordless `ZipEncoder`); SHA-256 is used only as a pre-restore integrity checksum. See the correction note below. |
+
+> **Correction note (verified against code at commit `8f1e8b9`).** ADR-006 is retained as the historical record of what was decided; it does not describe what ships today.
+> There is no AES-GCM, PBKDF2, or passphrase anywhere in the backup path, and no encryption dependency in `pubspec.yaml`. A `.cpbak` can be opened with any unzip tool and contains the database as cleartext JSON plus media.
+> The encryption that *is* implemented: the database at rest via SQLCipher AES-256 (`sqlcipher_flutter_libs`) with a 32-byte `Random.secure()` key held in `FlutterSecureStorage`, and a ZIP-level password applied by `ListExportService.encryptToZip` to CSV/XLSX list exports only — not to backups.
+> Closing the gap between ADR-006 and the code is tracked as backup-confidentiality work; until then, treat `.cpbak` files as sensitive cleartext.
 
 ---
 

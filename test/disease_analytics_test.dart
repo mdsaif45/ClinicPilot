@@ -1,3 +1,4 @@
+import 'package:clinic_pilot/core/entitlement/entitlement_provider.dart';
 import 'package:clinic_pilot/core/theme/app_theme.dart';
 import 'package:clinic_pilot/core/widgets/disease_autocomplete_field.dart';
 import 'package:clinic_pilot/features/growth/presentation/disease_analytics_screen.dart';
@@ -114,6 +115,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            isProProvider.overrideWithValue(true),
             diseaseAnalyticsProvider.overrideWithValue(
               const AsyncData(summary),
             ),

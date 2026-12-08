@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/entitlement/entitlement_model.dart';
+import '../../../core/entitlement/entitlement_provider.dart';
 import '../../../core/services/app_haptics.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/feature_lock.dart';
 import '../../../core/widgets/metric_strip.dart';
 import '../../../core/widgets/period_selector.dart';
+import '../../settings/presentation/widgets/pro_upgrade_sheet.dart';
 import '../providers/disease_analytics_provider.dart';
 
 enum _DiseaseSort { revenue, patients, repeatRate }
@@ -26,6 +30,16 @@ class _DiseaseAnalyticsScreenState
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(isProProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Disease & Condition Analytics')),
+        body: FeatureLockedView(
+          feature: AppFeature.growthHub,
+          onUpgrade: () => ProUpgradeSheet.show(context),
+        ),
+      );
+    }
+
     final analyticsAsync = ref.watch(diseaseAnalyticsProvider);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;

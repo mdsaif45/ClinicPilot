@@ -1,5 +1,13 @@
 # ClinicPilot Research Portal
 
+> **Status note — research document, not a capability statement.**
+> This file records market research, competitor benchmarking and strategic analysis.
+> Where it describes ClinicPilot's own capabilities, those descriptions were written
+> during analysis and are **not** a verified statement of what ships today. Several
+> are known to be wrong — notably backup encryption, the repertory engine, case-section
+> counts and test totals. For verified implementation status see
+> [`docs/project/progress.md`](../project/progress.md) §2 and §4.
+
 Welcome to the **ClinicPilot Research & Practice Intelligence Portal**. This repository contains competitive benchmarking, clinical ergonomic studies, feature scoring frameworks, market sizing models, and raw historical archives guiding the architecture and evolution of ClinicPilot.
 
 ---

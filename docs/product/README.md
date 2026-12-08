@@ -5,6 +5,10 @@
 
 ---
 
+> **Status: VISION DOCUMENT — PARTIALLY IMPLEMENTED.** This portal describes product intent, not shipped reality. Capabilities described here that **do not exist in the codebase**: the repertorization / totality-scoring engine (no rubric database, no full-text index, no remedy dataset — case capture is free text), ESC/POS thermal receipt printing (printing is the OS print dialog / PDF only), peer-to-peer Wi-Fi sync and CRDT merge, an inventory transaction ledger, cost-of-goods (COGS) in profit, IGST, multi-currency and HL7 FHIR export. Backup containers (`.cpbak`) are **not encrypted**. Google Drive sync ships without a working OAuth client and cannot authenticate end-to-end. See [`docs/roadmap/roadmap.md`](../roadmap/roadmap.md) for the backlog.
+
+---
+
 ## 1. Executive Summary
 
 **ClinicPilot** is a purpose-built practice operating system engineered specifically for solo practitioners, visiting specialists, and homeopathic physicians operating across multiple physical clinics in high-density outpatient (OPD) settings.
@@ -13,7 +17,7 @@ Traditional clinic management software (Practo, Cliniko, Hospital ERPs) is desig
 - The doctor works **standing up or seated**, rotating between examination, quick case interrogation, and medicine dispensing.
 - High-velocity outpatient flow: **30 to 50 patients seen within a compressed 2 to 3-hour evening window** (averaging 2–4 minutes per patient).
 - Zero reliance on stable cellular data or clinic Wi-Fi; **100% offline-first execution** powered by on-device SQLite (Drift ORM) with hardware-accelerated AES-256 encryption.
-- Direct alignment with practice economics: **tracking true net profit per physical clinic** (accounting for location-specific rent, medicine cost, and footfall) while eliminating patient churn.
+- Direct alignment with practice economics: **tracking revenue and expense per physical clinic** (rent, footfall, collections; cost-of-goods attribution is roadmap, not shipped) while eliminating patient churn.
 
 ---
 
@@ -48,7 +52,7 @@ ClinicPilot structures practice management into **5 unified interaction modes**,
 ```mermaid
 flowchart LR
     subgraph Core Modes
-        D[Mode 0: Dashboard<br>Pulse, Goal & Quick Stats] --> P[Mode 1: Patients & Clinical<br>Roster, 17-Sec Case Sheet]
+        D[Mode 0: Dashboard<br>Pulse, Goal & Quick Stats] --> P[Mode 1: Patients & Clinical<br>Roster, 18-Sec Case Sheet]
         P --> I[Mode 2: Inventory<br>Potencies, Batch & Dispensing]
         I --> F[Mode 3: Finances<br>Cash Memos, Ledger & P&L]
         F --> G[Mode 4: Growth<br>Clinic Compare & Recall CRM]
@@ -56,9 +60,9 @@ flowchart LR
 ```
 
 1. **Practice Pulse (Dashboard)**: Instant situational awareness upon entering the clinic. Active clinic switcher, daily footfall vs. capacity, real-time revenue collection, and pending recall alerts.
-2. **Clinical Care & Case Taking**: High-speed, multi-layer case recording. Supports rapid chief complaint logging, structured 17-section classical homeopathic case interrogation, symptom modalities, and longitudinal visit timelines.
+2. **Clinical Care & Case Taking**: High-speed, multi-layer case recording. Supports rapid chief complaint logging, structured 18-section classical homeopathic case interrogation, symptom modalities, and longitudinal visit timelines.
 3. **Pharmacy Inventory & Automated Dispensing**: Real-time stock decrementing for remedies across Decimal, Centesimal, and 50-Millesimal potencies. Batch expiration tracking and single-tap dispensing auto-labeling.
-4. **Practice Finances & Cash Memos**: Sub-10-second cash memo generation. Cash, UPI, and split payment tracking with instant thermal receipt printing and WhatsApp digital bill delivery.
+4. **Practice Finances & Cash Memos**: Sub-10-second cash memo generation. Cash, UPI, and split payment tracking, with memo output via the OS print dialog or PDF. *(ESC/POS thermal and Bluetooth label printing is roadmap, not shipped.)*
 5. **Growth Intelligence & Multi-Clinic Tenancy**: Practice-level unit economics. Comparative growth analytics (e.g. Clinic A vs. Clinic B), marketing channel attribution (camps, referrals, Google reviews), and automated inactive patient recall.
 
 ---
@@ -66,8 +70,10 @@ flowchart LR
 ## 4. Architectural Pillars
 
 - **Local-First Autonomy**: All clinical data, patient identifiers, financial ledgers, and inventory logs are stored locally in an ACID-compliant SQLite relational database using Drift ORM. The app executes with 0ms network latency.
-- **Privacy by Design**: No telemetry, no third-party trackers, no mandatory cloud backends. Database-level SQLCipher AES-256 encryption protects sensitive medical histories from device theft or forensic extraction.
-- **Doctor-Owned Cloud Sync**: Optional zero-server-cost encrypted backup via doctor-owned Google Drive AppData container or local peer-to-peer Wi-Fi sync. The platform vendor never handles or sees patient health information (PHI).
+- **Privacy by Design**: No telemetry, no third-party trackers, no mandatory cloud backends. Database-level SQLCipher AES-256 encryption protects sensitive medical histories at rest. The database key is a random 256-bit value held in platform secure storage; it is **independent of** the PIN/biometric app lock, which gates the UI rather than the key.
+- **Doctor-Owned Cloud Sync**: Optional zero-server-cost backup to a doctor-owned destination — Google Drive `appDataFolder`, WebDAV, or a local folder. The platform vendor never handles or sees patient health information (PHI).
+  - **Not yet true of the backup container:** `.cpbak` archives are written as a plain ZIP with a gzipped JSON database and media inside — **no encryption, no passphrase**. The embedded SHA-256 is an integrity check only. Treat an exported backup as cleartext PHI and store it accordingly. At-rest encryption of the backup container is roadmap.
+  - **Not yet true of Drive sync:** no OAuth client is configured, so the Google Drive connector cannot complete a real sign-in; the UI currently asks for a hand-pasted token and ships a demo/sandbox path. Peer-to-peer Wi-Fi sync does not exist.
 - **Sub-Second Interaction Budget**: Strict 60 FPS scrolling, zero loading spinners on the critical clinical path, and input paradigms designed for thumb reach on mobile screens or hotkey navigation on physical tablets/laptops.
 
 ---
