@@ -108,7 +108,11 @@ class FeatureLockedView extends ConsumerWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.local_offer, size: 16, color: scheme.onTertiaryContainer),
+                      Icon(
+                        Icons.local_offer,
+                        size: 16,
+                        color: scheme.onTertiaryContainer,
+                      ),
                       const SizedBox(width: Spacing.xs),
                       Text(
                         'LIMITED TIME: Annual Pro at ₹1,499 (Save 25%)',
@@ -125,9 +129,10 @@ class FeatureLockedView extends ConsumerWidget {
 
               // Primary Action: Get Premium Plan
               AppButton.primary(
-                label: entitlement.isPostTrialOfferActive
-                    ? 'Claim Offer: ₹1,499/year'
-                    : 'Upgrade to ClinicPilot Pro',
+                label:
+                    entitlement.isPostTrialOfferActive
+                        ? 'Claim Offer: ₹1,499/year'
+                        : 'Upgrade to ClinicPilot Pro',
                 icon: Icons.workspace_premium,
                 fullWidth: true,
                 onPressed: () {
@@ -165,11 +170,13 @@ class FeatureLockedView extends ConsumerWidget {
                     color: scheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: Spacing.xs),
-                  Text(
-                    'Clinical records are 100% Free Forever.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 11,
+                  Flexible(
+                    child: Text(
+                      'Clinical records are 100% Free Forever.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ],

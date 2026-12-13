@@ -91,19 +91,35 @@ class EntitlementService {
       // Monotonic forward-only clock: if current clock is newer, advance high-water mark
       if (now.isAfter(highestTime)) {
         highestTime = now;
-        await _recordSingleSetting(db, kLastObservedTimeKey, highestTime.toIso8601String());
+        await _recordSingleSetting(
+          db,
+          kLastObservedTimeKey,
+          highestTime.toIso8601String(),
+        );
       }
 
       // Check if trial period has elapsed (using highest observed time to prevent rollback cheats)
       final trialStart = state.trialStartDate ?? now;
-      final trialExpiry = trialStart.add(Duration(days: state.trialDurationDays));
+      final trialExpiry = trialStart.add(
+        Duration(days: state.trialDurationDays),
+      );
 
       if (highestTime.isAfter(trialExpiry)) {
         // Trial has expired! Transition to proExpired and trigger 24h special discount offer
-        final offerExpiry = state.postTrialOfferExpiryDate ?? highestTime.add(const Duration(hours: 24));
-        
-        await _recordSingleSetting(db, kSubscriptionTierKey, SubscriptionTier.proExpired.name);
-        await _recordSingleSetting(db, kPostTrialOfferExpiryKey, offerExpiry.toIso8601String());
+        final offerExpiry =
+            state.postTrialOfferExpiryDate ??
+            highestTime.add(const Duration(hours: 24));
+
+        await _recordSingleSetting(
+          db,
+          kSubscriptionTierKey,
+          SubscriptionTier.proExpired.name,
+        );
+        await _recordSingleSetting(
+          db,
+          kPostTrialOfferExpiryKey,
+          offerExpiry.toIso8601String(),
+        );
 
         state = state.copyWith(
           tier: SubscriptionTier.proExpired,
@@ -121,9 +137,7 @@ class EntitlementService {
   /// Watch reactive entitlement state changes via Drift stream.
   Stream<EntitlementState> watchEntitlementState(AppDatabase db) {
     return (db.select(db.settings)
-          ..where((t) => t.key.isIn(_allEntitlementKeys)))
-        .watch()
-        .map(_parseRows);
+      ..where((t) => t.key.isIn(_allEntitlementKeys))).watch().map(_parseRows);
   }
 
   EntitlementState _parseRows(List<Setting> rows) {
@@ -144,7 +158,9 @@ class EntitlementService {
         trialStart = DateTime.tryParse(row.value);
       }
       if (row.key == kTrialDurationDaysKey && row.value.isNotEmpty) {
-        trialDuration = int.tryParse(row.value) ?? EntitlementState.defaultTrialDurationDays;
+        trialDuration =
+            int.tryParse(row.value) ??
+            EntitlementState.defaultTrialDurationDays;
       }
       if (row.key == kLastObservedTimeKey && row.value.isNotEmpty) {
         lastObserved = DateTime.tryParse(row.value);
@@ -215,7 +231,9 @@ class EntitlementService {
     };
 
     for (final entry in values.entries) {
-      await db.into(db.settings).insert(
+      await db
+          .into(db.settings)
+          .insert(
             SettingsCompanion.insert(
               key: entry.key,
               value: entry.value,
@@ -276,7 +294,9 @@ class EntitlementService {
     };
 
     for (final entry in values.entries) {
-      await db.into(db.settings).insert(
+      await db
+          .into(db.settings)
+          .insert(
             SettingsCompanion.insert(
               key: entry.key,
               value: entry.value,
@@ -308,7 +328,9 @@ class EntitlementService {
     };
 
     for (final entry in values.entries) {
-      await db.into(db.settings).insert(
+      await db
+          .into(db.settings)
+          .insert(
             SettingsCompanion.insert(
               key: entry.key,
               value: entry.value,
@@ -326,20 +348,20 @@ class EntitlementService {
   /// Upholds Doctor Data Guarantee: does not touch trial history or clinical data.
   Future<void> cancelSubscription(AppDatabase db) async {
     final now = DateTime.now();
-    await (db.delete(db.settings)
-          ..where((t) => t.key.isIn([
-                kSubscriptionTierKey,
-                kSubscriptionExpiryKey,
-                kSubscriptionPlanKey,
-                kRedeemedCodeKey,
-              ])))
-        .go();
+    await (db.delete(db.settings)..where(
+      (t) => t.key.isIn([
+        kSubscriptionTierKey,
+        kSubscriptionExpiryKey,
+        kSubscriptionPlanKey,
+        kRedeemedCodeKey,
+      ]),
+    )).go();
 
-    final values = {
-      kSubscriptionTierKey: SubscriptionTier.free.name,
-    };
+    final values = {kSubscriptionTierKey: SubscriptionTier.free.name};
 
-    await db.into(db.settings).insert(
+    await db
+        .into(db.settings)
+        .insert(
           SettingsCompanion.insert(
             key: kSubscriptionTierKey,
             value: SubscriptionTier.free.name,
@@ -363,7 +385,9 @@ class EntitlementService {
     };
 
     for (final entry in values.entries) {
-      await db.into(db.settings).insert(
+      await db
+          .into(db.settings)
+          .insert(
             SettingsCompanion.insert(
               key: entry.key,
               value: entry.value,
@@ -424,7 +448,9 @@ class EntitlementService {
       };
 
       for (final entry in values.entries) {
-        await db.into(db.settings).insert(
+        await db
+            .into(db.settings)
+            .insert(
               SettingsCompanion.insert(
                 key: entry.key,
                 value: entry.value,
@@ -434,16 +460,22 @@ class EntitlementService {
             );
       }
 
-      final rows = await (db.select(db.settings)
-            ..where((t) => t.key.isIn(_allEntitlementKeys)))
-          .get();
+      final rows =
+          await (db.select(db.settings)
+            ..where((t) => t.key.isIn(_allEntitlementKeys))).get();
       return _parseRows(rows);
     }
     return null;
   }
 
-  Future<void> _recordSingleSetting(AppDatabase db, String key, String value) async {
-    await db.into(db.settings).insert(
+  Future<void> _recordSingleSetting(
+    AppDatabase db,
+    String key,
+    String value,
+  ) async {
+    await db
+        .into(db.settings)
+        .insert(
           SettingsCompanion.insert(
             key: key,
             value: value,
@@ -458,10 +490,11 @@ class EntitlementService {
   Future<void> resetForTesting(AppDatabase db) async {
     final now = DateTime.now();
     await (db.delete(db.settings)
-          ..where((t) => t.key.isIn(_allEntitlementKeys)))
-        .go();
+      ..where((t) => t.key.isIn(_allEntitlementKeys))).go();
 
-    await db.into(db.settings).insert(
+    await db
+        .into(db.settings)
+        .insert(
           SettingsCompanion.insert(
             key: kSubscriptionTierKey,
             value: SubscriptionTier.free.name,

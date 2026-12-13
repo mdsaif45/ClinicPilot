@@ -414,19 +414,15 @@ void main() {
       );
 
       expect(find.text('Growth Intelligence Suite'), findsOneWidget);
-      expect(find.text('Start 14-Day Free Pro Trial'), findsOneWidget);
-      expect(find.text('Upgrade to Pro Now'), findsOneWidget);
+      expect(find.text('Upgrade to ClinicPilot Pro'), findsOneWidget);
+      expect(find.text('Or Start 14-Day Free Pro Trial'), findsOneWidget);
       expect(find.text('Included in the Growth Suite:'), findsOneWidget);
     });
 
     testWidgets('free tier sees FeatureLockedView on GrowthScreen', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        const GrowthScreen(),
-        const EntitlementState(),
-      );
+      await _pump(tester, const GrowthScreen(), const EntitlementState());
 
       expect(find.byType(FeatureLockedView), findsOneWidget);
       expect(find.text('Upgrade to ClinicPilot Pro'), findsOneWidget);

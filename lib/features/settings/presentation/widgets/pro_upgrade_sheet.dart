@@ -89,10 +89,15 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
 
   Future<void> _handleUpiPurchase(EntitlementState entitlement) async {
     AppHaptics.selection();
-    final isSpecial = entitlement.isPostTrialOfferActive && _selectedPlanIndex == 0;
+    final isSpecial =
+        entitlement.isPostTrialOfferActive && _selectedPlanIndex == 0;
     final planId = _selectedPlanIndex == 0 ? 'annual_pro' : 'monthly_pro';
-    final planTitle = _selectedPlanIndex == 0 ? 'Annual Pro Plan' : 'Monthly Pro Plan';
-    final amount = _selectedPlanIndex == 0 ? entitlement.annualPlanPrice.toDouble() : 199.0;
+    final planTitle =
+        _selectedPlanIndex == 0 ? 'Annual Pro Plan' : 'Monthly Pro Plan';
+    final amount =
+        _selectedPlanIndex == 0
+            ? entitlement.annualPlanPrice.toDouble()
+            : 199.0;
 
     final success = await UpiPaymentSheet.show(
       context,
@@ -110,7 +115,10 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
   Future<void> _handleRestoreSubscription() async {
     AppHaptics.selection();
     final messenger = ScaffoldMessenger.of(context);
-    final restored = await ref.read(entitlementControllerProvider.notifier).restoreSubscription();
+    final restored =
+        await ref
+            .read(entitlementControllerProvider.notifier)
+            .restoreSubscription();
     if (!mounted) return;
     if (restored) {
       AppHaptics.success();
@@ -124,7 +132,9 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
     } else {
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('No previous active subscription found on this device.'),
+          content: Text(
+            'No previous active subscription found on this device.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -896,7 +906,8 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
           scheme: scheme,
           icon: Icons.restore_rounded,
           title: 'Restore Subscription / Verify Payment',
-          subtitle: 'Recover active license from secure storage or re-enter UTR',
+          subtitle:
+              'Recover active license from secure storage or re-enter UTR',
           onTap: _handleRestoreSubscription,
         ),
 
@@ -1120,7 +1131,11 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.local_offer, size: 16, color: scheme.onTertiaryContainer),
+                    Icon(
+                      Icons.local_offer,
+                      size: 16,
+                      color: scheme.onTertiaryContainer,
+                    ),
                     const SizedBox(width: Spacing.xs),
                     Text(
                       'LIMITED TIME: 24-HOUR POST-TRIAL DISCOUNT',
@@ -1200,7 +1215,9 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              entitlement.isPostTrialOfferActive ? 'SAVE 25%' : 'SAVE 17%',
+                              entitlement.isPostTrialOfferActive
+                                  ? 'SAVE 25%'
+                                  : 'SAVE 17%',
                               style: TextStyle(
                                 color: scheme.onTertiary,
                                 fontSize: 9,
@@ -1218,7 +1235,9 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
                               '₹1,999',
                               style: TextStyle(
                                 decoration: TextDecoration.lineThrough,
-                                color: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+                                color: scheme.onSurfaceVariant.withValues(
+                                  alpha: 0.6,
+                                ),
                                 fontSize: 13,
                               ),
                             ),
@@ -1227,7 +1246,10 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
                               '₹1,499',
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: _selectedPlanIndex == 0 ? accentColor : null,
+                                color:
+                                    _selectedPlanIndex == 0
+                                        ? accentColor
+                                        : null,
                               ),
                             ),
                           ],
@@ -1527,11 +1549,12 @@ class _ProUpgradeSheetState extends ConsumerState<ProUpgradeSheet> {
 
         // Primary Action Button
         AppButton.primary(
-          label: _selectedPlanIndex == 0
-              ? (entitlement.isPostTrialOfferActive
-                  ? 'Upgrade to Annual Pro (₹1,499/yr)'
-                  : 'Upgrade to Annual Pro (₹1,999/yr)')
-              : 'Upgrade to Monthly Pro (₹199/mo)',
+          label:
+              _selectedPlanIndex == 0
+                  ? (entitlement.isPostTrialOfferActive
+                      ? 'Upgrade to Annual Pro (₹1,499/yr)'
+                      : 'Upgrade to Annual Pro (₹1,999/yr)')
+                  : 'Upgrade to Monthly Pro (₹199/mo)',
           icon: Icons.workspace_premium,
           fullWidth: true,
           onPressed: () => _handleUpiPurchase(entitlement),

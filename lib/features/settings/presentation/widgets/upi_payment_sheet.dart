@@ -42,12 +42,13 @@ class UpiPaymentSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => UpiPaymentSheet(
-        planId: planId,
-        planTitle: planTitle,
-        amount: amount,
-        isSpecialDiscount: isSpecialDiscount,
-      ),
+      builder:
+          (_) => UpiPaymentSheet(
+            planId: planId,
+            planTitle: planTitle,
+            amount: amount,
+            isSpecialDiscount: isSpecialDiscount,
+          ),
     );
   }
 
@@ -119,12 +120,17 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
   Future<void> _handleConfirmPayment() async {
     final utr = _utrController.text.trim();
     if (utr.isEmpty) {
-      setState(() => _errorMessage = 'Please enter the 12-digit UPI UTR / Reference ID.');
+      setState(
+        () =>
+            _errorMessage = 'Please enter the 12-digit UPI UTR / Reference ID.',
+      );
       return;
     }
 
     if (utr.length < 8) {
-      setState(() => _errorMessage = 'Please enter a valid UPI transaction reference.');
+      setState(
+        () => _errorMessage = 'Please enter a valid UPI transaction reference.',
+      );
       return;
     }
 
@@ -136,7 +142,9 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
 
     try {
       final durationMonths = widget.planId == 'monthly_pro' ? 1 : 12;
-      await ref.read(entitlementControllerProvider.notifier).activateWithUpi(
+      await ref
+          .read(entitlementControllerProvider.notifier)
+          .activateWithUpi(
             plan: widget.planId,
             durationMonths: durationMonths,
             utr: utr,
@@ -190,7 +198,9 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
     return Container(
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(Radii.lg)),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(Radii.lg),
+        ),
       ),
       padding: EdgeInsets.fromLTRB(
         Spacing.lg,
@@ -226,7 +236,11 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
                     color: scheme.primaryContainer.withValues(alpha: 0.6),
                     borderRadius: Radii.mdAll,
                   ),
-                  child: Icon(Icons.account_balance_wallet, color: scheme.primary, size: 28),
+                  child: Icon(
+                    Icons.account_balance_wallet,
+                    color: scheme.primary,
+                    size: 28,
+                  ),
                 ),
                 const SizedBox(width: Spacing.md),
                 Expanded(
@@ -235,12 +249,16 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
                     children: [
                       Text(
                         'Pay via UPI',
-                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Instant activation with 100% Doctor Data Guarantee',
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -260,7 +278,10 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.gpp_bad_outlined, color: scheme.onErrorContainer),
+                    Icon(
+                      Icons.gpp_bad_outlined,
+                      color: scheme.onErrorContainer,
+                    ),
                     const SizedBox(width: Spacing.sm),
                     Expanded(
                       child: Text(
@@ -289,17 +310,26 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
                     children: [
                       Text(
                         widget.planTitle,
-                        style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        widget.planId == 'monthly_pro' ? '1 Month Pro License' : '12 Months Pro License',
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                        widget.planId == 'monthly_pro'
+                            ? '1 Month Pro License'
+                            : '12 Months Pro License',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
                       if (widget.isSpecialDiscount) ...[
                         const SizedBox(height: 4),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: scheme.tertiary,
                             borderRadius: BorderRadius.circular(4),
@@ -344,19 +374,45 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
             // Select UPI App Section
             Text(
               'Select your UPI App:',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: Spacing.sm),
 
             Row(
               children: [
-                _buildAppButton(theme, scheme, UpiApp.phonePe, UpiBrandColors.phonePe, Icons.phone_android),
+                _buildAppButton(
+                  theme,
+                  scheme,
+                  UpiApp.phonePe,
+                  UpiBrandColors.phonePe,
+                  Icons.phone_android,
+                ),
                 const SizedBox(width: Spacing.sm),
-                _buildAppButton(theme, scheme, UpiApp.googlePay, UpiBrandColors.googlePay, Icons.g_mobiledata),
+                _buildAppButton(
+                  theme,
+                  scheme,
+                  UpiApp.googlePay,
+                  UpiBrandColors.googlePay,
+                  Icons.g_mobiledata,
+                ),
                 const SizedBox(width: Spacing.sm),
-                _buildAppButton(theme, scheme, UpiApp.paytm, UpiBrandColors.paytm, Icons.payment),
+                _buildAppButton(
+                  theme,
+                  scheme,
+                  UpiApp.paytm,
+                  UpiBrandColors.paytm,
+                  Icons.payment,
+                ),
                 const SizedBox(width: Spacing.sm),
-                _buildAppButton(theme, scheme, UpiApp.bhim, UpiBrandColors.bhim, Icons.account_balance),
+                _buildAppButton(
+                  theme,
+                  scheme,
+                  UpiApp.bhim,
+                  UpiBrandColors.bhim,
+                  Icons.account_balance,
+                ),
               ],
             ),
 
@@ -378,7 +434,9 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerLow,
                 borderRadius: Radii.mdAll,
-                border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+                border: Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.5),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,7 +446,9 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
                     children: [
                       Text(
                         'Or Pay to Merchant UPI ID:',
-                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       TextButton.icon(
                         onPressed: _copyUpiId,
@@ -415,12 +475,16 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
               _launchedApp
                   ? 'Confirm Payment from $_selectedAppName:'
                   : 'Enter 12-digit UPI Reference / UTR Number:',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
               'After completing payment in your UPI app, enter the 12-digit UTR number from your payment receipt to instantly activate Pro.',
-              style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: Spacing.sm),
 
@@ -448,7 +512,11 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
               const SizedBox(height: Spacing.xs),
               Text(
                 _errorMessage!,
-                style: TextStyle(color: scheme.error, fontSize: 12, fontWeight: FontWeight.w500),
+                style: TextStyle(
+                  color: scheme.error,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
 
@@ -467,7 +535,10 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
             Center(
               child: TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: Text('Cancel', style: TextStyle(color: scheme.onSurfaceVariant)),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
               ),
             ),
           ],
@@ -493,9 +564,10 @@ class _UpiPaymentSheetState extends ConsumerState<UpiPaymentSheet> {
             color: scheme.surfaceContainerLow,
             borderRadius: Radii.mdAll,
             border: Border.all(
-              color: _selectedAppName == app.displayName
-                  ? scheme.primary
-                  : scheme.outlineVariant.withValues(alpha: 0.5),
+              color:
+                  _selectedAppName == app.displayName
+                      ? scheme.primary
+                      : scheme.outlineVariant.withValues(alpha: 0.5),
               width: _selectedAppName == app.displayName ? 2 : 1,
             ),
           ),

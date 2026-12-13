@@ -258,45 +258,54 @@ void main() {
       expect(state.subscriptionExpiryDate, isNotNull);
     });
 
-    test('effectiveCurrentTime enforces monotonic high-water mark against clock tampering', () {
-      final futureTime = DateTime.now().add(const Duration(days: 10));
-      final state = EntitlementState(
-        tier: SubscriptionTier.proTrial,
-        trialStartDate: DateTime.now().subtract(const Duration(days: 2)),
-        lastObservedTime: futureTime,
-      );
+    test(
+      'effectiveCurrentTime enforces monotonic high-water mark against clock tampering',
+      () {
+        final futureTime = DateTime.now().add(const Duration(days: 10));
+        final state = EntitlementState(
+          tier: SubscriptionTier.proTrial,
+          trialStartDate: DateTime.now().subtract(const Duration(days: 2)),
+          lastObservedTime: futureTime,
+        );
 
-      // Even though system clock is earlier, effectiveCurrentTime must not go backwards
-      expect(
-        state.effectiveCurrentTime.isAtSameMomentAs(futureTime) ||
-            state.effectiveCurrentTime.isAfter(futureTime),
-        isTrue,
-      );
-    });
+        // Even though system clock is earlier, effectiveCurrentTime must not go backwards
+        expect(
+          state.effectiveCurrentTime.isAtSameMomentAs(futureTime) ||
+              state.effectiveCurrentTime.isAfter(futureTime),
+          isTrue,
+        );
+      },
+    );
 
-    test('24-hour post-trial special offer pricing and expiration countdown', () {
-      final now = DateTime.now();
-      final activeOfferState = EntitlementState(
-        tier: SubscriptionTier.proExpired,
-        hasUsedTrial: true,
-        postTrialOfferExpiryDate: now.add(const Duration(hours: 12)),
-      );
+    test(
+      '24-hour post-trial special offer pricing and expiration countdown',
+      () {
+        final now = DateTime.now();
+        final activeOfferState = EntitlementState(
+          tier: SubscriptionTier.proExpired,
+          hasUsedTrial: true,
+          postTrialOfferExpiryDate: now.add(const Duration(hours: 12)),
+        );
 
-      expect(activeOfferState.isPostTrialOfferActive, isTrue);
-      expect(activeOfferState.annualPlanPrice, 1499);
-      expect(activeOfferState.annualPlanRegularPrice, 1999);
-      expect(activeOfferState.postTrialOfferRemaining.inHours, inInclusiveRange(11, 12));
+        expect(activeOfferState.isPostTrialOfferActive, isTrue);
+        expect(activeOfferState.annualPlanPrice, 1499);
+        expect(activeOfferState.annualPlanRegularPrice, 1999);
+        expect(
+          activeOfferState.postTrialOfferRemaining.inHours,
+          inInclusiveRange(11, 12),
+        );
 
-      final expiredOfferState = EntitlementState(
-        tier: SubscriptionTier.proExpired,
-        hasUsedTrial: true,
-        postTrialOfferExpiryDate: now.subtract(const Duration(hours: 1)),
-      );
+        final expiredOfferState = EntitlementState(
+          tier: SubscriptionTier.proExpired,
+          hasUsedTrial: true,
+          postTrialOfferExpiryDate: now.subtract(const Duration(hours: 1)),
+        );
 
-      expect(expiredOfferState.isPostTrialOfferActive, isFalse);
-      expect(expiredOfferState.annualPlanPrice, 1999);
-      expect(expiredOfferState.postTrialOfferRemaining, Duration.zero);
-    });
+        expect(expiredOfferState.isPostTrialOfferActive, isFalse);
+        expect(expiredOfferState.annualPlanPrice, 1999);
+        expect(expiredOfferState.postTrialOfferRemaining, Duration.zero);
+      },
+    );
 
     test('startTrial creates 14-day trial and records hasUsedTrial', () async {
       await service.startTrial(db, durationDays: 14);
@@ -351,7 +360,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              entitlementStreamProvider.overrideWith((ref) => Stream.value(trialState)),
+              entitlementStreamProvider.overrideWith(
+                (ref) => Stream.value(trialState),
+              ),
             ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,
@@ -376,7 +387,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              entitlementStreamProvider.overrideWith((ref) => Stream.value(freeState)),
+              entitlementStreamProvider.overrideWith(
+                (ref) => Stream.value(freeState),
+              ),
             ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,
@@ -428,7 +441,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              entitlementStreamProvider.overrideWith((ref) => Stream.value(proState)),
+              entitlementStreamProvider.overrideWith(
+                (ref) => Stream.value(proState),
+              ),
             ],
             child: MaterialApp(
               theme: AppTheme.lightTheme,

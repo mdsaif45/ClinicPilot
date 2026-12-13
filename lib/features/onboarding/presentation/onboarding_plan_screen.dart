@@ -17,7 +17,8 @@ class OnboardingPlanScreen extends ConsumerStatefulWidget {
   const OnboardingPlanScreen({super.key});
 
   @override
-  ConsumerState<OnboardingPlanScreen> createState() => _OnboardingPlanScreenState();
+  ConsumerState<OnboardingPlanScreen> createState() =>
+      _OnboardingPlanScreenState();
 }
 
 class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
@@ -40,7 +41,8 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
   Future<void> _handleUpgradeNow() async {
     AppHaptics.selection();
     final planId = _selectedPlanIndex == 0 ? 'annual_pro' : 'monthly_pro';
-    final planTitle = _selectedPlanIndex == 0 ? 'Annual Pro Plan' : 'Monthly Pro Plan';
+    final planTitle =
+        _selectedPlanIndex == 0 ? 'Annual Pro Plan' : 'Monthly Pro Plan';
     final amount = _selectedPlanIndex == 0 ? 1999.0 : 199.0;
 
     final success = await UpiPaymentSheet.show(
@@ -69,7 +71,10 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.lg, vertical: Spacing.md),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.lg,
+            vertical: Spacing.md,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -131,7 +136,11 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.stars_rounded, color: scheme.primary, size: 24),
+                            Icon(
+                              Icons.stars_rounded,
+                              color: scheme.primary,
+                              size: 24,
+                            ),
                             const SizedBox(width: Spacing.xs),
                             Text(
                               '14-Day Free Pro Trial',
@@ -143,7 +152,10 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: scheme.primary,
                             borderRadius: Radii.pillAll,
@@ -167,10 +179,26 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                       ),
                     ),
                     const SizedBox(height: Spacing.sm),
-                    _buildFeaturePill(theme, scheme, 'Automatic Daily Cloud Sync (Google Drive)'),
-                    _buildFeaturePill(theme, scheme, 'Multi-Clinic Practice Management'),
-                    _buildFeaturePill(theme, scheme, 'Practice Intelligence & Growth Heatmaps'),
-                    _buildFeaturePill(theme, scheme, 'Branded Rx with Clinic Logo & Signature'),
+                    _buildFeaturePill(
+                      theme,
+                      scheme,
+                      'Automatic Daily Cloud Sync (Google Drive)',
+                    ),
+                    _buildFeaturePill(
+                      theme,
+                      scheme,
+                      'Multi-Clinic Practice Management',
+                    ),
+                    _buildFeaturePill(
+                      theme,
+                      scheme,
+                      'Practice Intelligence & Growth Heatmaps',
+                    ),
+                    _buildFeaturePill(
+                      theme,
+                      scheme,
+                      'Branded Rx with Clinic Logo & Signature',
+                    ),
                     const SizedBox(height: Spacing.md),
                     AppButton.primary(
                       label: 'Start 14-Day Free Trial',
@@ -204,14 +232,18 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(Spacing.md),
                         decoration: BoxDecoration(
-                          color: _selectedPlanIndex == 0
-                              ? scheme.primary.withValues(alpha: 0.08)
-                              : scheme.surfaceContainerLow,
+                          color:
+                              _selectedPlanIndex == 0
+                                  ? scheme.primary.withValues(alpha: 0.08)
+                                  : scheme.surfaceContainerLow,
                           borderRadius: Radii.mdAll,
                           border: Border.all(
-                            color: _selectedPlanIndex == 0
-                                ? scheme.primary
-                                : scheme.outlineVariant.withValues(alpha: 0.5),
+                            color:
+                                _selectedPlanIndex == 0
+                                    ? scheme.primary
+                                    : scheme.outlineVariant.withValues(
+                                      alpha: 0.5,
+                                    ),
                             width: _selectedPlanIndex == 0 ? 2 : 1,
                           ),
                         ),
@@ -228,7 +260,10 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: scheme.secondary,
                                     borderRadius: BorderRadius.circular(4),
@@ -249,7 +284,10 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                               '₹1,999',
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: _selectedPlanIndex == 0 ? scheme.primary : null,
+                                color:
+                                    _selectedPlanIndex == 0
+                                        ? scheme.primary
+                                        : null,
                               ),
                             ),
                             Text(
@@ -272,14 +310,18 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(Spacing.md),
                         decoration: BoxDecoration(
-                          color: _selectedPlanIndex == 1
-                              ? scheme.primary.withValues(alpha: 0.08)
-                              : scheme.surfaceContainerLow,
+                          color:
+                              _selectedPlanIndex == 1
+                                  ? scheme.primary.withValues(alpha: 0.08)
+                                  : scheme.surfaceContainerLow,
                           borderRadius: Radii.mdAll,
                           border: Border.all(
-                            color: _selectedPlanIndex == 1
-                                ? scheme.primary
-                                : scheme.outlineVariant.withValues(alpha: 0.5),
+                            color:
+                                _selectedPlanIndex == 1
+                                    ? scheme.primary
+                                    : scheme.outlineVariant.withValues(
+                                      alpha: 0.5,
+                                    ),
                             width: _selectedPlanIndex == 1 ? 2 : 1,
                           ),
                         ),
@@ -297,7 +339,10 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                               '₹199',
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w800,
-                                color: _selectedPlanIndex == 1 ? scheme.primary : null,
+                                color:
+                                    _selectedPlanIndex == 1
+                                        ? scheme.primary
+                                        : null,
                               ),
                             ),
                             Text(
@@ -317,9 +362,10 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
               const SizedBox(height: Spacing.md),
 
               AppButton.outlined(
-                label: _selectedPlanIndex == 0
-                    ? 'Pay ₹1,999 via UPI (Annual Pro)'
-                    : 'Pay ₹199 via UPI (Monthly Pro)',
+                label:
+                    _selectedPlanIndex == 0
+                        ? 'Pay ₹1,999 via UPI (Annual Pro)'
+                        : 'Pay ₹199 via UPI (Monthly Pro)',
                 icon: Icons.account_balance_wallet_outlined,
                 fullWidth: true,
                 onPressed: _handleUpgradeNow,
@@ -333,7 +379,11 @@ class _OnboardingPlanScreenState extends ConsumerState<OnboardingPlanScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.verified_user_outlined, color: scheme.primary, size: 20),
+                    Icon(
+                      Icons.verified_user_outlined,
+                      color: scheme.primary,
+                      size: 20,
+                    ),
                     const SizedBox(width: Spacing.md),
                     Expanded(
                       child: Column(

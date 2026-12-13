@@ -202,7 +202,9 @@ class EntitlementState {
 
   /// Current effective price for the annual plan in INR (₹1,499 during 24h offer, else ₹1,999).
   int get annualPlanPrice =>
-      isPostTrialOfferActive ? specialPostTrialAnnualPrice : standardAnnualPrice;
+      isPostTrialOfferActive
+          ? specialPostTrialAnnualPrice
+          : standardAnnualPrice;
 
   /// Standard regular price for the annual plan in INR (₹1,999).
   int get annualPlanRegularPrice => standardAnnualPrice;

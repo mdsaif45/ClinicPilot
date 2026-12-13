@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:clinic_pilot/core/config/app_config.dart';
@@ -36,34 +36,34 @@ void main() {
       expect(unmasked, equals(seed));
     });
 
-    test('generateSignedConfigJson generates valid signature matching computeHmac', () {
-      final config = AppConfig.defaultConfig();
-      final signedJson = AppConfigService.generateSignedConfigJson(config);
+    test(
+      'generateSignedConfigJson generates valid signature matching computeHmac',
+      () {
+        final config = AppConfig.defaultConfig();
+        final signedJson = AppConfigService.generateSignedConfigJson(config);
 
-      final file = File('assets/config/app_config.json');
-      if (!file.parent.existsSync()) {
-        file.parent.createSync(recursive: true);
-      }
-      file.writeAsStringSync(signedJson);
+        final decoded = jsonDecode(signedJson) as Map<String, dynamic>;
+        final payload = decoded['payload'] as Map<String, dynamic>;
+        final signature = decoded['signature'] as String;
 
-      expect(file.existsSync(), isTrue);
+        final canonical = jsonEncode(payload);
+        final expectedSig = AppConfigService.computeHmac(canonical);
 
-      final decoded = jsonDecode(signedJson) as Map<String, dynamic>;
-      final payload = decoded['payload'] as Map<String, dynamic>;
-      final signature = decoded['signature'] as String;
-
-      final canonical = jsonEncode(payload);
-      final expectedSig = AppConfigService.computeHmac(canonical);
-
-      expect(signature, equals(expectedSig));
-      expect(decoded['checksum'], equals(AppConfigService.computeSha256(canonical)));
-    });
+        expect(signature, equals(expectedSig));
+        expect(
+          decoded['checksum'],
+          equals(AppConfigService.computeSha256(canonical)),
+        );
+      },
+    );
 
     test('loadConfig validates authentic signed config correctly', () async {
       final config = AppConfig.defaultConfig();
       final signedJson = AppConfigService.generateSignedConfigJson(config);
 
-      final bundle = _MockAssetBundle({'assets/config/app_config.json': signedJson});
+      final bundle = _MockAssetBundle({
+        'assets/config/app_config.json': signedJson,
+      });
       const service = AppConfigService();
 
       final result = await service.loadConfig(bundle: bundle);
@@ -81,14 +81,22 @@ void main() {
       final signedJson = AppConfigService.generateSignedConfigJson(config);
 
       // Hacker modifies merchantVpa to attacker address without valid HMAC signature
-      final tamperedJson = signedJson.replaceAll('clinicpilot@icici', 'hacker@ybl');
+      final tamperedJson = signedJson.replaceAll(
+        'clinicpilot@icici',
+        'hacker@ybl',
+      );
 
-      final bundle = _MockAssetBundle({'assets/config/app_config.json': tamperedJson});
+      final bundle = _MockAssetBundle({
+        'assets/config/app_config.json': tamperedJson,
+      });
       const service = AppConfigService();
 
       final result = await service.loadConfig(bundle: bundle);
       expect(result.isTampered, isTrue);
-      expect(result.tamperReason, contains('HMAC signature verification failed'));
+      expect(
+        result.tamperReason,
+        contains('HMAC signature verification failed'),
+      );
       // Fails safe to uncompromised default config
       expect(result.config.payment.merchantVpa, equals('clinicpilot@icici'));
     });
@@ -100,12 +108,17 @@ void main() {
       // Hacker changes price to 1.0 rupee
       final tamperedJson = signedJson.replaceAll('1999.0', '1.0');
 
-      final bundle = _MockAssetBundle({'assets/config/app_config.json': tamperedJson});
+      final bundle = _MockAssetBundle({
+        'assets/config/app_config.json': tamperedJson,
+      });
       const service = AppConfigService();
 
       final result = await service.loadConfig(bundle: bundle);
       expect(result.isTampered, isTrue);
-      expect(result.tamperReason, contains('HMAC signature verification failed'));
+      expect(
+        result.tamperReason,
+        contains('HMAC signature verification failed'),
+      );
     });
 
     test('loadConfig falls back gracefully when file is missing', () async {

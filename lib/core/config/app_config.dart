@@ -34,10 +34,7 @@ class AppConfig {
           billingPeriodMonths: 1,
         ),
       ),
-      trial: TrialConfig(
-        durationDays: 14,
-        postTrialOfferHours: 24,
-      ),
+      trial: TrialConfig(durationDays: 14, postTrialOfferHours: 24),
       support: SupportConfig(
         helpEmail: 'support@clinicpilot.com',
         helpPhone: '+919876543210',
@@ -50,9 +47,7 @@ class AppConfig {
       payment: PaymentConfig.fromJson(
         json['payment'] as Map<String, dynamic>? ?? {},
       ),
-      trial: TrialConfig.fromJson(
-        json['trial'] as Map<String, dynamic>? ?? {},
-      ),
+      trial: TrialConfig.fromJson(json['trial'] as Map<String, dynamic>? ?? {}),
       support: SupportConfig.fromJson(
         json['support'] as Map<String, dynamic>? ?? {},
       ),
@@ -91,24 +86,26 @@ class PaymentConfig {
       merchantVpa: json['merchantVpa'] as String? ?? 'clinicpilot@icici',
       merchantName: json['merchantName'] as String? ?? 'ClinicPilot',
       currency: json['currency'] as String? ?? 'INR',
-      annualPlan: json['annualPlan'] != null
-          ? PlanConfig.fromJson(json['annualPlan'] as Map<String, dynamic>)
-          : const PlanConfig(
-              id: 'annual_pro',
-              title: 'Annual Pro Plan',
-              regularPrice: 1999.0,
-              discountPrice: 1499.0,
-              billingPeriodMonths: 12,
-            ),
-      monthlyPlan: json['monthlyPlan'] != null
-          ? PlanConfig.fromJson(json['monthlyPlan'] as Map<String, dynamic>)
-          : const PlanConfig(
-              id: 'monthly_pro',
-              title: 'Monthly Pro Plan',
-              regularPrice: 199.0,
-              discountPrice: null,
-              billingPeriodMonths: 1,
-            ),
+      annualPlan:
+          json['annualPlan'] != null
+              ? PlanConfig.fromJson(json['annualPlan'] as Map<String, dynamic>)
+              : const PlanConfig(
+                id: 'annual_pro',
+                title: 'Annual Pro Plan',
+                regularPrice: 1999.0,
+                discountPrice: 1499.0,
+                billingPeriodMonths: 12,
+              ),
+      monthlyPlan:
+          json['monthlyPlan'] != null
+              ? PlanConfig.fromJson(json['monthlyPlan'] as Map<String, dynamic>)
+              : const PlanConfig(
+                id: 'monthly_pro',
+                title: 'Monthly Pro Plan',
+                regularPrice: 199.0,
+                discountPrice: null,
+                billingPeriodMonths: 1,
+              ),
     );
   }
 
@@ -181,10 +178,7 @@ class SupportConfig {
   final String helpEmail;
   final String helpPhone;
 
-  const SupportConfig({
-    required this.helpEmail,
-    required this.helpPhone,
-  });
+  const SupportConfig({required this.helpEmail, required this.helpPhone});
 
   factory SupportConfig.fromJson(Map<String, dynamic> json) {
     return SupportConfig(

@@ -1,6 +1,4 @@
-import 'dart:convert';
 import 'dart:math';
-import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -72,7 +70,8 @@ class UpiPaymentService {
 
     // Verify VPA string length and characters
     if (vpa.length < 5 || vpa.length > 100) return false;
-    if (vpa.contains(' ') || vpa.contains(';') || vpa.contains('<')) return false;
+    if (vpa.contains(' ') || vpa.contains(';') || vpa.contains('<'))
+      return false;
 
     return true;
   }
@@ -81,8 +80,9 @@ class UpiPaymentService {
   /// Format: CP-{PLAN}-{TIMESTAMP}-{RANDOM}
   String generateTransactionRef(String plan) {
     final prefix = plan == 'monthly_pro' ? 'MO' : 'AN';
-    final timestamp =
-        DateTime.now().millisecondsSinceEpoch.toString().substring(5);
+    final timestamp = DateTime.now().millisecondsSinceEpoch
+        .toString()
+        .substring(5);
     final random = (1000 + Random().nextInt(9000)).toString();
     return 'CP-$prefix-$timestamp-$random';
   }
@@ -130,11 +130,7 @@ class UpiPaymentService {
         break;
     }
 
-    return Uri(
-      scheme: scheme,
-      host: 'pay',
-      queryParameters: queryParams,
-    );
+    return Uri(scheme: scheme, host: 'pay', queryParameters: queryParams);
   }
 
   /// Launch the payment intent using the specified [UpiApp] or generic chooser.
