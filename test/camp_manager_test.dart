@@ -1,4 +1,5 @@
 import 'package:clinic_pilot/core/database/app_database.dart';
+import 'package:clinic_pilot/core/entitlement/entitlement_provider.dart';
 import 'package:clinic_pilot/core/theme/app_theme.dart';
 import 'package:clinic_pilot/features/growth/presentation/camp_manager_screen.dart';
 import 'package:clinic_pilot/features/growth/providers/camp_provider.dart';
@@ -154,6 +155,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            isProProvider.overrideWithValue(true),
             campsStreamProvider.overrideWith((ref) => Stream.value([testCamp])),
             campStatsProvider.overrideWithValue(
               const AsyncData(

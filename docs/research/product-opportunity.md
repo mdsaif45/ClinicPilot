@@ -1,5 +1,13 @@
 # Product Opportunity, Monetization & Market Expansion Masterplan
 
+> **Status note — research document, not a capability statement.**
+> This file records market research, competitor benchmarking and strategic analysis.
+> Where it describes ClinicPilot's own capabilities, those descriptions were written
+> during analysis and are **not** a verified statement of what ships today. Several
+> are known to be wrong — notably backup encryption, the repertory engine, case-section
+> counts and test totals. For verified implementation status see
+> [`docs/project/progress.md`](../project/progress.md) §2 and §4.
+
 This document outlines the market opportunity, zero-cost cloud architecture, business model, and phased expansion trajectory for **ClinicPilot**. It preserves all strategic analyses, financial models, and grassroots doctor acquisition strategies.
 
 ---
@@ -29,9 +37,9 @@ This document outlines the market opportunity, zero-cost cloud architecture, bus
 
 ### Current Technical Foundation (v0.8.8+)
 - **System Stability**: 367 automated unit, widget, and Drift database tests; 0 analyzer warnings; automated CI gates for formatting, test verification, and CVE screening.
-- **Clinical Depth**: 16-section Homeopathic Master Case Record, relational complaint symptom severity tracking, posology/remedy dispensing log, pathology investigations with abnormal range flags, encrypted camera image attachments.
+- **Clinical Depth**: 18-section Homeopathic Master Case Record, relational complaint symptom severity tracking, posology/remedy dispensing log, pathology investigations with abnormal range flags, camera image attachments. *(Attachments are not individually encrypted.)*
 - **Business Intelligence**: Multi-clinic cash memo reconciliation, operational expense categorization, net profit calculations, patient retention tracking, Camp ROI analytics, and Google Review pipeline.
-- **Security & Sovereignty**: 100% on-device SQLite with SQLCipher AES-256 encryption at rest, Biometric / PIN app lock, and AES-GCM encrypted `.cpbak` manual backup archives.
+- **Security & Sovereignty**: 100% on-device SQLite with SQLCipher AES-256 encryption at rest and a Biometric / PIN app lock. *(Manual `.cpbak` backup archives are **not** encrypted — plain ZIP, SHA-256 integrity checksum only. See `SECURITY.md`.)*
 
 ### Strategic Verdict
 > [!IMPORTANT]
@@ -96,7 +104,7 @@ Instead of storing records on developer-hosted infrastructure, ClinicPilot deleg
 
 ```mermaid
 graph TD
-    A[ClinicPilot On-Device App] -->|1. AES-256 GCM Encrypted Archive| B[Local .cpbak File]
+    A[ClinicPilot On-Device App] -->|1. ZIP Archive, SHA-256 checksum, not encrypted| B[Local .cpbak File]
     B -->|2. Direct OAuth2 drive.appdata Upload| C[Doctor's Personal Google Drive]
     B -->|Optional Alternative| D[Doctor's Personal Microsoft OneDrive]
     B -->|Zero Data Exposure| E[Developer Server: ₹0 Monthly Hosting Cost]
@@ -136,7 +144,7 @@ Charging ₹5,000 to ₹15,000 upfront (like legacy desktop software) creates in
 
 | Plan Tier | Pricing | Value Proposition |
 |---|---|---|
-| **Free Forever Tier** | **₹0.00** (No limits) | Full offline clinical engine: unlimited patients, visits, 16-section case taking, financial logs, manual `.cpbak` backups. |
+| **Free Forever Tier** | **₹0.00** (No limits) | Full offline clinical engine: unlimited patients, visits, 18-section case taking, financial logs, manual `.cpbak` backups. |
 | **Pro Tier (Annual)** | **₹1,499 / year** (~₹125/month) | Automated daily Google Drive cloud backup, professional PDF Rx generator with custom clinic letterhead/logo, advanced annual tax statements. |
 | **Pro Tier (Monthly)** | **₹199 / month** | Flexible monthly access via Google Play Subscriptions or UPI AutoPay. |
 | **Lifetime Founder Pass** | **₹3,999 one-time** | Limited to the first 100 clinicians to generate early development capital while rewarding founding users. |
@@ -159,7 +167,7 @@ Instead, a single unified core uses dynamic clinical profiling via **Settings > 
 ```mermaid
 graph TD
     A[Core Platform: Patients, Cash Memos, Expenses, Clinics, Backups] --> B{Selected Specialty}
-    B -->|Homeopathy| C[16-Section Master Case Record, Miasms, Posology]
+    B -->|Homeopathy| C[18-Section Master Case Record, Miasms, Posology]
     B -->|General Practice / MBBS| D[Universal SOAP Notes, Quick Vitals BP/Sugar/SpO2]
     B -->|Dental Clinic| E[Interactive 32-Tooth Odontogram FDI/Universal]
     B -->|Ayurveda / AYUSH| F[Prakriti Evaluation, Doshic Balance, Nadi]
@@ -218,7 +226,7 @@ Highlight **100% Offline & Private** prominently in store graphics.
 │              │ Clinic Stamp, Signature & Thermal Print Support         │
 ├──────────────┼─────────────────────────────────────────────────────────┤
 │ v0.9.1       │ Automated Google Drive Cloud Backup Connector           │
-│              │ (drive.appdata OAuth2 integration for encrypted .cpbak) │
+│              │ (drive.appdata OAuth2 integration for .cpbak archives) │
 ├──────────────┼─────────────────────────────────────────────────────────┤
 │ v1.0.0       │ Public Google Play Store Release (Homeopathy & AYUSH)   │
 │              │ Initial cohort onboarding & doctor review loop          │

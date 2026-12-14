@@ -2,6 +2,8 @@
 
 > **Engineering Standard: Static Analysis, Theme Compliance Verification, Schema Regression Testing & CI/CD Release Criteria**
 
+> **Status: GATE DEFINITIONS, NOT MEASURED RESULTS.** This document specifies what each gate *requires* before a release is promoted. The suite was **not executed** when this revision was written (no Flutter SDK in the checkout), so no pass rate, failure count or clean `flutter analyze` run is asserted anywhere below as a current fact. Counts of declared tests come from source inspection: **620 test cases declared across 90 `*_test.dart` files**. Run the pipeline in section 6 and trust its output, not this document. Backlog: [`docs/roadmap/roadmap.md`](file:///d:/my-quests/side-projects/ClinicPilot/docs/roadmap/roadmap.md).
+
 ---
 
 ## 1. The Quality Gate Philosophy
@@ -29,7 +31,7 @@ flowchart TD
     end
 
     subgraph Gate4["Gate 4: CI/CD Build & Verification"]
-        Suite["88+ Automated Test Suites"]
+        Suite["620 Declared Test Cases<br>(90 test files)"]
         BuildArtifact["Release Bundle Signing & Verification"]
     end
 
@@ -122,7 +124,7 @@ Only two subsystems are exempt from the dynamic color rule:
 Static code health is guarded by [`analysis_options.yaml`](file:///d:/my-quests/side-projects/ClinicPilot/analysis_options.yaml), inheriting from `package:flutter_lints/flutter.yaml`.
 
 Key analyzer guidelines enforced across the codebase:
-- **Strict Null Safety**: Zero unsound null assertions or force-unwrap operations (`!`) in data transformations.
+- **Strict Null Safety**: No unsound null assertions or force-unwrap operations (`!`) in data transformations.
 - **Const Correctness**: Enforcing compile-time constant instantiation (`prefer_const_constructors`, `prefer_const_literals_to_create_immutables`) to minimize widget rebuild allocations on mobile devices.
 - **Unused Import Prevention**: Keeping Dart compilation bundles compact.
 - **Avoid Prints**: Diagnostic logging must use structured loggers rather than raw `print()` statements.
@@ -131,7 +133,7 @@ Key analyzer guidelines enforced across the codebase:
 
 ## 5. Serialization & Data Integrity Testing
 
-The test suite contains **88+ automated test files** verifying every tier of the application. Three test suites form the backbone of data integrity assurance:
+The repository contains **90 `*_test.dart` files** declaring **620 test cases** across every tier of the application (counted from source; the suite was not run for this revision). Three test suites form the backbone of data integrity assurance:
 
 ### 5.1 Database Schema Migration Verification (`test/migration_test.dart`)
 - **Mission**: Verify that an existing database created under Schema Version 1 can upgrade sequentially to Schema Version 18 without a single byte of patient or billing data loss.
@@ -141,7 +143,7 @@ The test suite contains **88+ automated test files** verifying every tier of the
   - Unique indices (such as `idx_patients_clinic_serial`) construct cleanly over historical data.
 
 ### 5.2 Case Record Serialization Resilience (`test/case_record_test.dart`)
-- **Mission**: Guarantees that all 17 clinical sections round-trip cleanly between Dart domain objects and serialized SQLite JSON strings.
+- **Mission**: Guarantees that all 18 clinical sections round-trip cleanly between Dart domain objects and serialized SQLite JSON strings.
 - **Defensive Fallback Verification**: Asserts that corrupted or missing JSON properties fall back to safe default values (`const PatientIdentificationDetails()`) rather than throwing unhandled exceptions.
 - **Legacy String Parsing**: Validates that legacy free-text symptoms from earlier schema revisions deserialize into modern structured fields (`PastDiseaseEntry`, `ChiefComplaintDetail`).
 
@@ -153,15 +155,15 @@ The test suite contains **88+ automated test files** verifying every tier of the
 
 ## 6. CI/CD Build Gates & Release Criteria
 
-Before any code artifact is promoted to staging or distributed as a release APK/AAB/EXE, it must satisfy five mandatory verification criteria:
+Before any code artifact is promoted to staging or distributed as a release APK/AAB/EXE, it must satisfy five mandatory verification criteria. These are acceptance thresholds to be established on a machine with the Flutter SDK — none is recorded here as a measured outcome:
 
 | Gate # | Phase | Automated Command | Acceptance Criteria |
 | :--- | :--- | :--- | :--- |
-| **1** | Static Code Analysis | `flutter analyze` | **0 errors, 0 warnings, 0 lint violations**. Clean exit code `0`. |
-| **2** | Theme Compliance | `flutter test test/theme_compliance_test.dart` | **0 hardcoded colors** detected outside whitelisted theme/design layers. |
-| **3** | Full Regression Suite | `flutter test` | **100% pass rate** across all 88+ test suites (0 test failures). |
-| **4** | Schema Migration Test | `flutter test test/migration_test.dart` | Sequential v1 $\rightarrow$ v18 migration executes cleanly with zero SQLite syntax errors. |
-| **5** | Release Build Integrity | `flutter build apk --release` | ProGuard / R8 code shrinking succeeds with zero missing class symbol warnings. |
+| **1** | Static Code Analysis | `flutter analyze` | **Required**: exit code `0` with no errors, warnings or lint violations. Not yet verified in this checkout. |
+| **2** | Theme Compliance | `flutter test test/theme_compliance_test.dart` | **Required**: zero hardcoded colors detected outside whitelisted theme/design layers. |
+| **3** | Full Regression Suite | `flutter test` | **Required**: every one of the 620 declared cases across 90 test files passes, with zero failures. Pass rate not measured in this checkout. |
+| **4** | Schema Migration Test | `flutter test test/migration_test.dart` | **Required**: sequential v1 $\rightarrow$ v18 migration executes cleanly with zero SQLite syntax errors. |
+| **5** | Release Build Integrity | `flutter build apk --release` | **Required**: ProGuard / R8 code shrinking succeeds with zero missing class symbol warnings. |
 
 ---
 

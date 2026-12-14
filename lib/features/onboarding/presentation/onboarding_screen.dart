@@ -158,7 +158,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           clinics: draftClinics,
         );
 
-    if (mounted) context.go('/dashboard');
+    if (mounted) context.go('/onboarding/plan');
   }
 
   @override

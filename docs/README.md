@@ -30,8 +30,8 @@ Technical blueprints detailing the offline-first foundation, reactive state mana
 |---|---|
 | [**Architecture Overview**](architecture/architecture-overview.md) | 3-tier modular architecture, Riverpod 2.x reactive state flow, GoRouter `StatefulShellRoute` multi-branch navigation, and storage tiering. |
 | [**Data Model & Relational Schema**](architecture/data-model.md) | Comprehensive specification of all 15 Drift SQLite tables (Schema v18), foreign keys, covering indices, and hybrid JSON case records. |
-| [**Clinical Case Engine**](architecture/clinical-case-engine.md) | Architectural dive into the 17-section homeopathic case taking engine, multi-methodology repertorial totality algorithms, and Hering's Law progression. |
-| [**Quality Gates & Theme Compliance**](architecture/quality-gates.md) | Zero-hardcoded-colors enforcement via `theme_compliance_test.dart`, static analysis standards, cryptographic testing, and CI/CD criteria. |
+| [**Clinical Case Engine**](architecture/clinical-case-engine.md) | Architectural dive into the 18-section homeopathic case taking engine, its free-text repertory/totality fields, and the curated remedy autocomplete list. No repertory engine or rubric database is built. |
+| [**Quality Gates & Theme Compliance**](architecture/quality-gates.md) | Zero-hardcoded-colors enforcement via `theme_compliance_test.dart`, static analysis standards, and CI/CD criteria. |
 | [**Architecture Portal README**](architecture/README.md) | Architectural philosophy, system boundary diagrams, and technology stack breakdown. |
 
 ---
@@ -42,12 +42,12 @@ Formal records documenting the context, options evaluated, trade-offs, and ratio
 
 | ADR | Title | Status | Summary |
 |---|---|---|---|
-| [**ADR-001**](decisions/ADR-001-offline-first-sqlite.md) | Offline-First Persistence via Drift SQLite Engine | `Accepted` | Strict relational integrity, sub-millisecond local queries, zero network spinners, and DISHA/HIPAA compliance. |
+| [**ADR-001**](decisions/ADR-001-offline-first-sqlite.md) | Offline-First Persistence via Drift SQLite Engine | `Accepted` | Strict relational integrity, fast local queries, zero network spinners, and data residency entirely on the doctor's device. |
 | [**ADR-002**](decisions/ADR-002-zero-hardcoded-tokens.md) | Centralized Design Tokens & Enforced Theme Compliance Gate | `Accepted` | Zero-hardcoded-colors policy in `tokens.dart` guarded by AST automated regression tests. |
 | [**ADR-003**](decisions/ADR-003-stateful-shell-navigation.md) | GoRouter StatefulShellRoute for Multi-Branch State Preservation | `Accepted` | Multi-branch navigation preserving form and scroll state across 5 tabs with decoupled clinic switching. |
-| [**ADR-004**](decisions/ADR-004-case-record-synthesis.md) | Dynamic JSON Lineage & Backward-Compatible Case Records | `Accepted` | Hybrid relational envelope + versioned JSON columns for the 17-section clinical case schema. |
+| [**ADR-004**](decisions/ADR-004-case-record-synthesis.md) | Dynamic JSON Lineage & Backward-Compatible Case Records | `Accepted` | Hybrid relational envelope + versioned JSON columns for the 18-section clinical case schema. |
 | [**ADR-005**](decisions/ADR-005-multi-clinic-isolation.md) | Active Clinic Tenancy Scoping & Cross-Clinic Aggregation | `Accepted` | Row-level tenant partitioning via `clinic_id` in a single SQLite database with Riverpod provider scoping. |
-| [**ADR-006**](decisions/ADR-006-encrypted-backup.md) | AES-GCM 256-bit Encrypted Local Container Backup (`.cpbak`) | `Accepted` | Complete database + media export in an encrypted container with SHA-256 checksum integrity verification. |
+| [**ADR-006**](decisions/ADR-006-encrypted-backup.md) | Local Container Backup (`.cpbak`) | `Accepted` | Complete database + media export in a plain ZIP container with SHA-256 checksum integrity verification. The container is **not encrypted** — confidentiality is outstanding work. |
 | [**Decisions README**](decisions/README.md) | ADR Governance & Master Registry | — | ADR lifecycle state machine, template anatomy, and contribution guidelines. |
 
 ---
@@ -60,8 +60,8 @@ Product vision, target user persona, clinical operational workflows, and deep ho
 |---|---|
 | [**Product Vision**](product/vision.md) | Autonomous solo-doctor operating system, persona deep-dive (Dr. Zaid), multi-clinic unit economics, profit-per-clinic mandate, and patient acquisition CRM. |
 | [**Product Principles**](product/principles.md) | Five non-negotiable axioms: Speed > Polish, Offline > Cloud, Ergonomic Flow, Local-First Data Sovereignty, and Cognitive Offloading. |
-| [**OPD Operating Workflows**](product/opd-workflows.md) | Realistic 6-phase journey of a 2-hour evening OPD: arrival, rapid intake, 17-section encounter, dispensing, billing, and daily clinic reconciliation. |
-| [**Homeopathic Clinical Scope**](product/homeopathic-clinical-scope.md) | Comprehensive posology guide: Decimal (X), Centesimal (C), LM scales, vehicles (globules, powders, mother tinctures), repertorial scoring, and miasmatic triage. |
+| [**OPD Operating Workflows**](product/opd-workflows.md) | Realistic 6-phase journey of a 2-hour evening OPD: arrival, rapid intake, 18-section encounter, dispensing, billing, and daily clinic reconciliation. |
+| [**Homeopathic Clinical Scope**](product/homeopathic-clinical-scope.md) | Comprehensive posology guide: Decimal (X), Centesimal (C), LM scales, vehicles (globules, powders, mother tinctures), and miasmatic triage. Repertorial scoring is documented domain background, not a shipped engine. |
 | [**Product Portal README**](product/README.md) | High-level product summary, 5 primary interaction modes, and core architectural pillars. |
 
 ---
@@ -72,7 +72,7 @@ Phased product development milestones, versioning cadence, and engineering quali
 
 | Document | Description |
 |---|---|
-| [**Capability Roadmap**](roadmap/roadmap.md) | Detailed capability breakdown from Milestone 1 through Milestone 6+ / v1.0 (OPD Core, Multi-Clinic, 17-Section Case Engine, Pharmacy Inventory, Encrypted Backup, Multi-Platform). |
+| [**Capability Roadmap**](roadmap/roadmap.md) | Detailed capability breakdown from Milestone 1 through Milestone 6+ / v1.0 (OPD Core, Multi-Clinic, 18-Section Case Engine, Pharmacy Inventory, Backup & Cloud Connectors, Multi-Platform). |
 | [**Roadmap Governance**](roadmap/README.md) | Vertical Slice delivery methodology, Semantic Versioning (SemVer) cadence, and quality verification gates. |
 
 ---
@@ -100,7 +100,7 @@ Project management guidelines, sprint progression, and deployment operations.
 | Document | Description |
 |---|---|
 | [**Project Governance & Standards**](project/README.md) | Architecture patterns, state management rules, Drift migration protocols, theme governance, and Git branch discipline. |
-| [**Progress & Sprint Tracker**](project/progress.md) | Live implementation status of 12 core modules, technical debt log (TD-01 to TD-05), and automated test coverage metrics. |
+| [**Progress & Sprint Tracker**](project/progress.md) | Live implementation status of the shipped feature modules, technical debt log, and the automated test suite inventory. |
 | [**Release Signing Guide**](project/release-signing.md) | Android keystore generation, `key.properties` configuration, GitHub Actions CI secrets, split-ABI APK, and AAB signing. |
 
 ---
@@ -115,6 +115,6 @@ Project management guidelines, sprint progression, and deployment operations.
   ```
 - **Key Files**:
   - Main Database Schema: `lib/core/database/app_database.dart`
-  - Design Tokens & Colors: `lib/core/theme/tokens.dart` & `lib/core/theme/app_palette.dart`
+  - Design Tokens & Colors: `lib/core/design/tokens.dart` & `lib/core/design/app_palette.dart`
   - Case Record Models: `lib/features/clinical/models/case_record_models.dart`
-  - Navigation Shell: `lib/core/routing/app_router.dart`
+  - Navigation Shell: `lib/core/router/app_router.dart`

@@ -3,8 +3,8 @@
 > **Confidential & Comprehensive Engineering Handoff Document**  
 > **Target Audience:** Next Senior AI Coding Agent / Platform Refactoring Team  
 > **Codebase:** `mdsaif45/ClinicPilot`  
-> **Technology Stack:** Flutter (SDK ^3.7.2), Dart, Drift ORM (SQLite / SQLCipher, Schema v18), Flutter Riverpod (v2.5.1), GoRouter (v13.2.0), AES-GCM / PBKDF2 Cryptography, `mobile_scanner` (barcode).  
-> **Status:** Production-grade MVP / Private Beta, 548 automated unit & widget tests passing, 0 analyzer errors/warnings, 100% theme compliance.
+> **Technology Stack:** Flutter (SDK ^3.7.2), Dart, Drift ORM (SQLite / SQLCipher AES-256 at rest, Schema v18), Flutter Riverpod (v2.5.1), GoRouter (v13.2.0), `crypto` (SHA-256 checksums / PIN hashing), `archive` (ZIP containers), `mobile_scanner` (barcode).  
+> **Status:** Production-grade MVP / Private Beta. 620 test cases declared across 90 `*_test.dart` files (pass rate not re-verified in this revision — run `flutter test` before trusting any claim about it).
 > **Last updated:** Milestone 13 (Pro-gated automated cloud sync).
 
 ---
@@ -56,15 +56,16 @@ ClinicPilot is an **offline-first practice intelligence platform** created for i
 
 ### Core Architectural Pillars
 1. **Zero Cloud Lock-in / Local-First Sovereign Storage**:
-   - All primary clinical and financial data lives in an on-device encrypted SQLite database (`app_database.sqlite`).
+   - All primary clinical and financial data lives in an on-device SQLCipher-encrypted SQLite database (`app_database.sqlite`), keyed by a 32-byte `Random.secure()` key held in `FlutterSecureStorage`. On Android, `connection/native.dart` refuses to open the database at all if the linked library is not SQLCipher.
    - The app functions 100% offline. Network outages in semi-urban/rural clinics never interrupt patient consultation or dispensing.
 2. **Pluggable Cloud Sync Without Centralized Hosting**:
-   - Instead of maintaining an expensive, vulnerable centralized backend containing patient health data, ClinicPilot uses sovereign `.cpbak` encrypted backup containers.
-   - Doctors connect their own Google Drive or WebDAV/Nextcloud storage. The app performs zero-knowledge client-side encryption (AES-256-GCM + PBKDF2) *before* data leaves the device.
+   - Instead of maintaining an expensive, vulnerable centralized backend containing patient health data, ClinicPilot uses sovereign `.cpbak` backup containers.
+   - Doctors connect their own Google Drive or WebDAV/Nextcloud storage, so the data never passes through a ClinicPilot-operated server.
+   - **Known gap — the `.cpbak` container is NOT encrypted.** It is a plain ZIP (`ZipEncoder`, no password) holding a gzip'd `database.json` plus media attachments, with a SHA-256 checksum stored in the manifest and verified before restore. That checksum is an *integrity* control only — anyone with an unzip tool can read the full patient database in cleartext JSON. Backup confidentiality is open work (see §10); the at-rest SQLCipher encryption below is unaffected.
 3. **Multi-Clinic Native**:
    - Modern doctors in developing markets practice across multiple physical clinics (e.g. morning hospital OPD, evening private clinic). The platform allows instant clinic switching, partitioned billing, and comparative analytics.
 4. **Strict Regulatory Compliance (DPDP Act 2023 & HIPAA)**:
-   - Built-in phone number masking (`98****3210`), clinical notes redaction, and AES-256 encrypted ZIP exports to prevent data leaks on shared clinic front-desk computers.
+   - Built-in phone number masking (`98****3210`), clinical notes redaction, and password-protected ZIP exports (ZIP-level password, applied by `ListExportService.encryptToZip` to CSV/XLSX **list exports only** — not to `.cpbak` backups) to prevent data leaks on shared clinic front-desk computers.
 
 ---
 
@@ -80,7 +81,7 @@ When refactoring or expanding this platform, understanding *why* previous implem
 ### Mistake 2: Unstructured Visit Notes vs Specialized Medical Workflows
 - **Earlier Approach**: Medical visits simply had a generic text column for `notes`.
 - **Why it failed**: Doctors needed structured clinical records. Homeopaths require repertorization and symptom modalities; dentists require tooth-by-tooth odontograms (FDI two-digit notation); general practitioners require SOAP notes and vital signs (BP, Pulse, SpO2).
-- **Course Correction**: Created `PatientCaseRecords`, `Complaints`, `Investigations`, `Prescriptions`, `OdontogramChartWidget` (Schema v12), and `SoapNoteScreen` (Schema v13).
+- **Course Correction**: Created `PatientCaseRecords`, `Complaints`, `Investigations`, `Prescriptions`, `OdontogramChartWidget` (Schema v12), and `SoapNoteScreen` (Schema v13). Note the homeopathic half is only partly addressed: structured case taking and modalities shipped, but **repertorization did not** — the repertory fields are free text, with no rubric database, no FTS index and no totality scoring.
 
 ### Mistake 3: Hardcoded Color Literals and Theme Drift
 - **Earlier Approach**: Early UI screens had direct color calls such as `Colors.blue`, `Colors.green[600]`, and raw hex codes.
@@ -104,9 +105,10 @@ When refactoring or expanding this platform, understanding *why* previous implem
 
 
 ### Mistake 7: A Monetization Model That Gated Nothing
-- **Earlier Approach**: PR #132 shipped a complete entitlement model — `SubscriptionTier`, a 30-day trial, promo codes, `isFeatureUnlocked(AppFeature)`, and a `ProBadge` widget.
+- **Earlier Approach**: PR #132 shipped a complete entitlement model — `SubscriptionTier`, a trial (30 days at the time; the current default is **14**), promo codes, `isFeatureUnlocked(AppFeature)`, and a `ProBadge` widget.
 - **Why it failed**: None of it was wired up. `isFeatureUnlocked()` had **zero call sites** anywhere in `lib/`, and `AppFeature` was never referenced outside its own file. `ProBadge` was a decorative tap-to-upsell chip sitting beside fully working buttons. Every doctor — Free, trial, or expired — had unrestricted access to every "Pro" feature. Worse, two of the four `AppFeature` values (`cloudAutoSync`, `customLetterheadBranding`) named features that **did not exist at all**, so the badges advertised vapour.
-- **Course Correction**: Milestone 10 wired the gate into the two features that were real (`taxAnalytics`, `multiClinicComparison`) at two layers — the menu tile *and* the screen itself, since a second nav entry point bypassed the tile. Milestone 13 then built the two missing features so all four slots gate something real.
+- **Course Correction**: Milestone 10 wired the gate into the two features that were real (`taxAnalytics`, `multiClinicComparison`) at two layers — the menu tile *and* the screen itself, since a second nav entry point bypassed the tile. Milestone 13 then built the two missing features.
+- **Still outstanding (correction as of this revision):** `isFeatureUnlocked(AppFeature)` **ignores its argument** — it returns the single `isPro` boolean. The enum (now 7 values) documents intent; it does not enforce per-feature tiers. Either make the body switch on the argument or stop writing docs that imply it does.
 - **Lesson for future agents**: A model plus a badge is not a feature gate. When adding an `AppFeature` value, grep for its call sites before assuming it is enforced, and never let an enum value describe a feature that has not been built.
 
 ### Mistake 8: `.value` on a Cold StreamProvider
@@ -143,7 +145,9 @@ When refactoring or expanding this platform, understanding *why* previous implem
 12. **Milestone 12: GS1/EAN Barcode Scanning (Schema v18)** (PR #148):
     `BarcodeMatcher` (normalisation, check-digit validation, ambiguity refusal) plus a camera sheet that degrades to manual entry on platforms without a scanner.
 13. **Milestone 13: Pro Feature Build-Out** (PRs #150, #151):
-    Built the two Pro features that had been named but never implemented — prescription letterhead branding (clinic logo + doctor signature) and the automated cloud backup schedule.
+    Built the two Pro features that had been named but never implemented — prescription letterhead branding (clinic logo + doctor signature) and the automated cloud backup schedule (`PeriodicBackupRunner`).
+
+> **Milestone reality check (this revision):** multi-clinic + finances, 18-section case taking, inventory + dispensing + barcode, SOAP/dental, Growth Hub and monetization are all **shipped**. Two things commonly listed as shipped are not: the repertory engine (never built) and backup/cloud, which is **half** shipped — containers and connectors exist, but container encryption and a working Drive OAuth flow do not. Next up: v0.9.x finishes the half-built pieces (OAuth, backup confidentiality, device verification); v1.0.0 adds real payments, a real merchant VPA, R8 hardening and Play Store release.
 
 ---
 
@@ -171,7 +175,7 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 | `core/cloud/cloud_storage_connector.dart` | Abstract interface defining cloud storage capabilities: `upload()`, `download()`, `listFiles()`, `testConnection()`, and `getQuota()`. | Dart core, `dart:typed_data` | Implemented by `GoogleDriveConnector`, `WebDavConnector`, `FolderSyncConnector`. |
 | `core/cloud/cloud_storage_registry.dart` | Service locator / registry managing available cloud backup connectors and active provider selection. | `CloudStorageConnector` | `CloudBackupScreen`, `PeriodicBackupRunner`. |
 | `core/cloud/connectors/folder_sync_connector.dart` | Local filesystem / external SD-card / USB sync connector. | `dart:io`, `path_provider` | `CloudStorageRegistry`, `SettingsScreen`. |
-| `core/cloud/connectors/google_drive_connector.dart` | Google Drive API connector using OAuth2 tokens and REST API v3 to upload and download encrypted `.cpbak` containers. | `package:http`, Google Drive API | `CloudStorageRegistry`, `CloudBackupScreen`. |
+| `core/cloud/connectors/google_drive_connector.dart` | Google Drive REST v3 connector (`appDataFolder` scope) that uploads and downloads `.cpbak` containers. **Cannot currently authenticate:** `clientId` is a nullable field no caller sets, there is no OAuth authorization flow and no `*.apps.googleusercontent.com` client id / `google-services.json` in the repo, so token refresh falls back to a placeholder string. The UI asks the doctor to paste an access token by hand and ships a "Use Sandbox / Demo Token" button that writes fake tokens. Treat Drive as unusable until a real OAuth client is wired. | `package:http`, Google Drive API | `CloudStorageRegistry`, `CloudBackupScreen`. |
 | `core/cloud/connectors/webdav_connector.dart` | WebDAV connector allowing sync to Nextcloud, ownCloud, or private NAS servers. | `package:http`, WebDAV protocol | `CloudStorageRegistry`, `CloudBackupScreen`. |
 
 #### Database & Drift Tables (`core/database/`)
@@ -228,14 +232,14 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 
 | File Path | Purpose & What It Does | Where It Calls | Where It's Called From |
 | :--- | :--- | :--- | :--- |
-| `core/router/app_router.dart` | Declarative GoRouter configuration. Defines navigation shell, tab routing (Dashboard, Patients, Cash Memos, Finances, Growth, Settings), and security lock redirects. | `go_router`, all screen widgets, `SecurityProvider` | `main.dart`. |
+| `core/router/app_router.dart` | Declarative GoRouter configuration. Declares 21 routes: a 5-tab `StatefulShellRoute` (`/dashboard`, `/patients`, `/inventory`, `/finances`, `/growth`), the `/growth/*` and `/settings` detail routes, and security lock redirects. | `go_router`, all screen widgets, `SecurityProvider` | `main.dart`. |
 
 #### Services & Cryptography (`core/services/`)
 
 | File Path | Purpose & What It Does | Where It Calls | Where It's Called From |
 | :--- | :--- | :--- | :--- |
 | `core/services/app_haptics.dart` | Device haptic feedback wrapper (`selection()`, `success()`, `warning()`, `error()`). | `package:flutter/services.dart` | Buttons, dialog actions, bottom sheets. |
-| `core/services/backup_container_service.dart` | Generates and restores sovereign `.cpbak` encrypted backup containers. Packs SQLite DB + media attachments into an encrypted payload using AES-256-GCM and PBKDF2. | `dart:io`, `package:archive`, `package:crypto` | `BackupRestoreScreen`, `CloudBackupScreen`, `PeriodicBackupRunner`. |
+| `core/services/backup_container_service.dart` | Generates and restores sovereign `.cpbak` backup containers. Packs the database (as a gzip'd `database.json`) plus media attachments into a **plain ZIP** (`ZipEncoder()`, no password; the manifest hardcodes `isEncrypted: false`) and records a SHA-256 checksum that is recomputed and verified before restore. Integrity only — **no confidentiality**. | `dart:io`, `package:archive`, `package:crypto` | `BackupRestoreScreen`, `CloudBackupScreen`, `PeriodicBackupRunner`. |
 | `core/services/contact_service.dart` | Utility service for launching WhatsApp messages, phone calls, and SMS to patients with dynamic greeting templates. | `package:url_launcher` | Patient profile, recall list, review tracker. |
 | `core/services/database_encryption_service.dart` | Generates and manages SQLCipher database encryption keys via hardware-backed Keystore/Keychain. | `package:flutter_secure_storage`, `package:crypto` | `connection/native.dart`. |
 | `core/services/export_service.dart` | Base exporter service converting tabular clinical/financial records into CSV, XLSX, and JSON. | `package:excel`, `dart:convert` | `ExportAction`, `ExportFormatSheet`. |
@@ -311,7 +315,7 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 | `core/widgets/picker_field.dart` | Read-only input field that opens a selection sheet or modal on tap. | Patient picker, clinic picker. |
 | `core/widgets/pro_badge.dart` | Small badge demarcating Pro-tier features. | Settings, analytics features. |
 | `core/widgets/feature_lock.dart` | `guardFeature()` wraps an action so it opens the upgrade sheet when locked; `FeatureLockedView` is the whole-screen equivalent for a route reachable by more than one entry point. | `entitlement_provider.dart`, `EmptyState` |
-| `core/widgets/remedy_autocomplete_field.dart` | Autocomplete input searching remedies and potencies. | Prescription dialog, inventory dialog. |
+| `core/widgets/remedy_autocomplete_field.dart` | Autocomplete input over `kCuratedRemedies`, a hardcoded list of ~50 Latin remedy names, plus potencies. No materia medica dataset ships. | Prescription dialog, inventory dialog. |
 | `core/widgets/section_header.dart` | Standardized section header with title, icon, and optional trailing action. | Settings, patient profile sections. |
 | `core/widgets/section_switch.dart` | Settings switch tile with icon, title, description, and toggle. | Appearance, security settings. |
 | `core/widgets/segmented_tabs.dart` | Pill-style segmented control for switching sub-views. | Clinical tabs, patient profile tabs. |
@@ -328,7 +332,7 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 
 | File Path | Purpose & What It Does | Where It Calls | Where It's Called From |
 | :--- | :--- | :--- | :--- |
-| `presentation/practice_activity_screen.dart` | Primary screen displaying clinic activity ring, hourly rush, and weekly benchmarks. | `PracticeActivityProvider`, activity chart widgets | App router (`/activity`). |
+| `presentation/practice_activity_screen.dart` | Primary screen displaying clinic activity ring, hourly rush, and weekly benchmarks. | `PracticeActivityProvider`, activity chart widgets | App router (`/growth/activity`). |
 | `presentation/practice_journal_screen.dart` | Chronological audit feed of all clinic actions (patient visited, memo issued, expense paid). | `PracticeJournalProvider`, `ActivityJournalFeed` | Practice activity tab. |
 | `presentation/widgets/activity_journal_feed.dart` | Scrollable timeline feed of clinic events. | `JournalItemDetailSheet` | `PracticeJournalScreen`. |
 | `presentation/widgets/double_activity_ring.dart` | Circular activity ring visualizing patient goal progress vs financial goal progress. | `package:fl_chart` | `PracticeActivityScreen`. |
@@ -343,7 +347,7 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 
 | File Path | Purpose & What It Does | Where It Calls | Where It's Called From |
 | :--- | :--- | :--- | :--- |
-| `presentation/cash_memo_screen.dart` | Main list screen for cash memos with search, date range filter, summary chips, and export. | `CashMemoProvider`, `NewCashMemoDialog`, `ReceiptPreviewDialog` | App router (`/cashmemos`). |
+| `presentation/cash_memo_screen.dart` | Main list screen for cash memos with search, date range filter, summary chips, and export. Not a route of its own — it is embedded as a tab of `FinancesScreen`. | `CashMemoProvider`, `NewCashMemoDialog`, `ReceiptPreviewDialog` | `FinancesScreen`. |
 | `presentation/new_cash_memo_dialog.dart` | Creation dialog for cash memos. Features direct inventory dispensing, auto-calculated medicine fees, discount calculations, and atomic stock deduction. | `CashMemoProvider`, `InventoryProvider`, `DispenseMedicinePickerSheet` | `CashMemoScreen`, `PatientProfileScreen`. |
 | `presentation/edit_cash_memo_dialog.dart` | Dialog for modifying an existing cash memo (adjusting fees, discount, or payment method). | `CashMemoProvider` | `CashMemoScreen`. |
 | `presentation/receipt_preview_dialog.dart` | Formatted receipt preview with print and PDF sharing capabilities. | `PdfService`, `printing` | `CashMemoScreen`. |
@@ -361,9 +365,9 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 | `models/dental_chart_model.dart` | Model representing tooth condition state (Tooth ID 11–48, condition enum, notes). | Dart core | `OdontogramChartWidget`, `DentalChartScreen`. |
 | `models/investigation_templates.dart` | Built-in lab test templates (CBC, Lipid Profile, Thyroid, Urine Routine). | Dart core | `AddEditInvestigationDialog`. |
 | `models/soap_note_model.dart` | Model representing Subjective, Objective, Assessment, and Plan data + vital signs. | Dart core | `SoapNoteScreen`. |
-| `presentation/clinical_case_sheet_screen.dart` | Primary clinical workstation screen displaying patient history, complaints, investigations, and prescriptions. | Clinical providers, `ComplaintListView`, `PrescriptionListView` | `PatientProfileScreen`, App router. |
+| `presentation/clinical_case_sheet_screen.dart` | Primary read-only clinical workstation screen (13 section filters plus "All") displaying patient history, complaints, investigations, and prescriptions. | Clinical providers, `ComplaintListView`, `PrescriptionListView` | `PatientProfileScreen`, App router. |
 | `presentation/dental_chart_screen.dart` | Specialized dental odontogram screen for oral health examinations and procedures. | `OdontogramChartWidget`, `ToothConditionSheet` | `ClinicalCaseSheetScreen`. |
-| `presentation/master_case_taking_screen.dart` | In-depth classical homeopathic case taking screen (mind, thermal state, miasmatic analysis). | Case record providers | `ClinicalCaseSheetScreen`. |
+| `presentation/master_case_taking_screen.dart` | In-depth classical homeopathic case taking screen. Defines exactly **18 sections** (`_sectionTitles`): Identification, Chief Complaints, Other Complaints, History of Present Illness, Past History, Family History, Developmental, Physical Generals, Mental General, Vitals & Exam, Miasmatic Analysis, Case Totality, Diagnosis, Prescription, Investigations, Follow-Up, Outcome, Documentation. The "repertory" fields on Case Totality (`repertoryUsed`, `rubricsSelected`, `repertorialResult`) are plain free-text inputs — there is **no** repertory engine, rubric database or totality-scoring algorithm. | Case record providers | `ClinicalCaseSheetScreen`. |
 | `presentation/soap_note_screen.dart` | Dedicated SOAP note authoring screen with vitals input strip. | Case record providers, `VitalSignsCard` | `ClinicalCaseSheetScreen`. |
 | `presentation/add_edit_complaint_dialog.dart` | Dialog to log or update patient symptoms, severity scale, and modalities. | `ComplaintProvider` | `ComplaintListView`. |
 | `presentation/add_edit_investigation_dialog.dart` | Dialog to record lab tests, reference ranges, and attach report photos/PDFs. | `InvestigationProvider`, `MediaAttachmentService` | `InvestigationListView`. |
@@ -458,7 +462,7 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 | :--- | :--- | :--- | :--- |
 | `presentation/inventory_screen.dart` | Primary pharmacy inventory management screen: search, category chips, stock badges, valuation metrics strip, and add/edit dialogs. | `InventoryProvider`, `AddEditMedicineDialog`, `ExportAction` | Settings > Practice Management, App router (`/inventory`). |
 | `presentation/widgets/add_edit_medicine_dialog.dart` | Dialog to add a new remedy or edit stock, batch, expiry, unit, cost, and selling price. | `InventoryProvider`, `RemedyAutocompleteField` | `InventoryScreen`. |
-| `providers/inventory_provider.dart` | Riverpod `InventoryController` (CRUD, `adjustStock()`) and streams (`inventoryStreamProvider`, `filteredInventoryProvider`, `inventoryValuationProvider`). | `AppDatabase`, `DatabaseProvider` | Inventory presentation, `NewCashMemoDialog`, `DispenseMedicinePickerSheet`. |
+| `providers/inventory_provider.dart` | Riverpod `InventoryController` (CRUD, `adjustStock()`) and streams (`inventoryStreamProvider`, `filteredInventoryProvider`, `inventoryValuationProvider`). `adjustStock()` mutates `Medicines.currentStock` in place — there is **no** transaction ledger, so stock movements leave no audit trail. | `AppDatabase`, `DatabaseProvider` | Inventory presentation, `NewCashMemoDialog`, `DispenseMedicinePickerSheet`. |
 | `services/barcode_matcher.dart` | Pure barcode normalisation (strips scanner carriage returns, pack spacing), EAN-13 check-digit validation, and inventory lookup. Refuses to auto-pick an ambiguous duplicate. Also exposes `isBarcodeScanningSupported`. | `AppDatabase` models | `AddEditMedicineDialog`, `DispenseMedicinePickerSheet`, tests. |
 | `presentation/widgets/barcode_scanner_sheet.dart` | Camera scanning sheet. Falls back to a keyboard-entry dialog on platforms `mobile_scanner` does not support (notably Windows), so one call site works everywhere. | `mobile_scanner`, `BarcodeMatcher` | `AddEditMedicineDialog`, `DispenseMedicinePickerSheet`. |
 
@@ -502,8 +506,8 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 | `presentation/settings_screen.dart` | Central settings navigation menu: Profile, Clinics, Inventory, Backup, Security, Appearance, About. | Settings providers | App router (`/settings`). |
 | `presentation/appearance_section.dart` | Theme selection (System, Light, Dark) and brand accent configuration. | `ThemeProvider` | `SettingsScreen`. |
 | `presentation/doctor_profile_screen.dart` | Manages doctor credentials (Name, Degrees, Reg No, Letterhead header/footer, Signature image). | `DoctorProfileProvider` | `SettingsScreen`. |
-| `presentation/backup_restore_screen.dart` | Sovereign backup hub: create local `.cpbak`, restore from file, inspect manifest, and view history. | `BackupContainerService`, `RestorePreviewDialog` | `SettingsScreen`. |
-| `presentation/cloud_backup_screen.dart` | Google Drive / WebDAV cloud sync configuration, manual backup (free), and the Pro-gated Automated Cloud Sync card. | `CloudStorageRegistry`, `BackupContainerService`, `CloudAutoSyncRunner` | `SettingsScreen`. |
+| `presentation/backup_restore_screen.dart` | Sovereign backup hub: create local `.cpbak` (plain ZIP, unencrypted), restore from file after SHA-256 checksum verification, inspect manifest, and view history. | `BackupContainerService`, `RestorePreviewDialog` | `SettingsScreen`. |
+| `presentation/cloud_backup_screen.dart` | Google Drive / WebDAV / folder sync configuration, manual backup (free), and the Pro-gated Automated Cloud Sync card. The Drive path currently requires a hand-pasted access token (no OAuth flow) and exposes a demo-token button. | `CloudStorageRegistry`, `BackupContainerService`, `CloudAutoSyncRunner` | `SettingsScreen`. |
 | `presentation/letterhead_branding_screen.dart` | Add / replace / remove the clinic logo and doctor signature. Editable on Free; only the printing is gated. | `LetterheadBrandingStore` | `SettingsScreen`. |
 | `presentation/periodic_backups_screen.dart` | Configure automated daily/weekly backup schedules and retention rules. | `PeriodicBackupRunner` | `SettingsScreen`. |
 | `presentation/restore_preview_dialog.dart` | Pre-restore inspection modal showing backup date, database size, and record counts before overwriting. | `BackupContainerService` | `BackupRestoreScreen`. |
@@ -531,7 +535,7 @@ Every single file in `lib/` and the project root is cataloged below with its rol
 
 ## 5. Drift Database Schema & Migration Architecture (v18)
 
-The persistent database is powered by **Drift ORM** (formerly Moor) targeting SQLite (with native SQLCipher encryption capability).
+The persistent database is powered by **Drift ORM** (formerly Moor) targeting SQLite, encrypted at rest with SQLCipher (AES-256) on native platforms. `schemaVersion = 18`, 15 registered tables, 17 `onUpgrade` branches (v2–v18).
 
 ```
    +-------------------------------------------------------------+
@@ -633,22 +637,26 @@ ClinicPilot enforces an automated design compliance rule:
 
 The platform handles Protected Health Information (PHI). Every export and backup mechanism adheres to:
 
-1. **Local-First Zero-Knowledge**: No unencrypted health records are sent to third-party servers.
-2. **Encrypted Container Format (`.cpbak`)**:
-   - AES-256-GCM symmetric encryption.
-   - PBKDF2 with HMAC-SHA256 (100,000 iterations) for key derivation from doctor passphrases.
-   - Integrity checksums verified before restoring to prevent tampering.
-3. **Data Protection & Privacy Guard**:
+1. **Local-First**: Health records live on the device and are uploaded only to storage the doctor owns (their Drive / WebDAV / folder). No ClinicPilot-operated server receives PHI.
+2. **At-Rest Encryption (the real protection)**:
+   - The SQLite database is SQLCipher AES-256 encrypted (`sqlcipher_flutter_libs`), keyed by a 32-byte `Random.secure()` key stored in `FlutterSecureStorage`.
+   - `connection/native.dart` refuses to open the database on Android if the linked library is not SQLCipher, so a silently-unencrypted fallback cannot happen.
+3. **Container Format (`.cpbak`) — UNENCRYPTED, integrity only**:
+   - A plain ZIP archive built with `ZipEncoder()` and **no password**; the manifest hardcodes `isEncrypted: false`.
+   - Contents: a gzip'd `database.json` plus media attachments — readable in cleartext by anyone with an unzip tool.
+   - A SHA-256 checksum is recorded at write time and verified before restore. This detects corruption/tampering; it provides **no confidentiality**.
+   - There is no AES-GCM, no PBKDF2 and no passphrase anywhere in the backup path (`pubspec.yaml` carries no `cryptography`, `encrypt` or `pointycastle` dependency). **Do not describe `.cpbak` as encrypted or zero-knowledge.** Closing this gap is tracked in §10.
+4. **Data Protection & Privacy Guard**:
    - `ListExportService.maskPhone()`: Masks telephone numbers (`98****3210`) on exported lists.
    - `ListExportService.redactText()`: Redacts sensitive clinical findings when generating operational rosters.
-   - `ListExportService.encryptToZip()`: Packages exported spreadsheets into password-protected encrypted ZIP archives.
+   - `ListExportService.encryptToZip()`: Packages exported CSV/XLSX spreadsheets into a password-protected ZIP. This is the only password-protected archive in the app — it does **not** apply to `.cpbak` backups.
    - Contextual DPDP 2023 / HIPAA consent sheets on all export triggers.
 
 ---
 
 ## 9. Testing Pipeline & Verification Matrix
 
-The repository includes **84 test suites** and **548 automated tests**, all passing.
+The repository contains **90 `*_test.dart` files** declaring **620 test cases**. The suite was *not* executed when this revision was written, so no pass rate is asserted here — run the pipeline below and trust its output, not this document.
 
 ```bash
 # 1. Check Dart Code Formatting
@@ -668,7 +676,7 @@ flutter test
 - `test/theme_compliance_test.dart`: Enforces zero hardcoded colors across the codebase.
 - `test/migration_test.dart`: Verifies sequential migrations from v1 through v18 without data corruption.
 - `test/database_encryption_test.dart`: Verifies SQLCipher encryption keys and access rejection with invalid keys.
-- `test/backup_container_service_test.dart`: Tests AES-GCM encryption, container packaging, and restore integrity.
+- `test/backup_container_service_test.dart`: Tests ZIP container packaging, the gzip'd `database.json` payload, and SHA-256 checksum verification on restore. (There is no encryption in this path to test.)
 - `test/encrypted_export_test.dart`: Tests phone masking, diagnosis redaction, and encrypted ZIP creation.
 - `test/dispense_cash_memo_test.dart`: Tests end-to-end dispensing: UI selection, fee populating, memo notes, and atomic inventory stock deduction.
 - `test/dental_chart_test.dart`: Tests 32-tooth odontogram state management and condition serialization.
@@ -702,28 +710,42 @@ All five enhancements listed in the earlier revision of this guide have shipped:
 | GST / tax invoice generation | Milestone 11 (PR #147) |
 | Multi-currency localization | **Still open** — see below |
 
+Open work not in that table: backup confidentiality, working Drive OAuth, an inventory transaction ledger, IGST, and a real payment gateway. See the list below.
+
 ### High-Priority Open Enhancements
 1. **Multi-Currency & International Localization**:
    - Abstract the `₹` symbol into a user-configurable currency provider (`currencySymbolProvider`) loaded from settings for international deployments (USD, EUR, GBP, AED). Note that `GstCalculator` is India-specific and would need an equivalent abstraction, or to be disabled outside India.
 2. **Physical-Device Verification Pass**:
    - Three shipped features have logic covered by tests but no device verification: camera barcode scanning, live cloud upload to Drive/WebDAV, and letterhead image placement on a printed page. Do this before any public release.
 3. **Real Payment Integration**:
-   - `ProUpgradeSheet._handleSimulatedPurchase()` activates a subscription locally with no payment taken. Google Play Billing or Razorpay is required before charging anyone. Promo codes in `kValidPromoCodes` are hardcoded in the client and trivially extractable — acceptable for a private beta, not for GA.
+   - There is **no payment gateway** — no `razorpay`, `in_app_purchase`, `stripe` or Play Billing dependency. `ProUpgradeSheet._handleUpiPurchase()` shows a UPI intent and then calls `EntitlementService.activateSubscription()` locally once the doctor types a UTR that **nothing verifies** (a blank UTR becomes `UPI-<timestamp>`). The merchant VPA is still the placeholder `clinicpilot@icici` (`lib/core/config/app_config.dart`). The 5 promo codes in `kValidPromoCodes` are hardcoded in the client and trivially extractable. Acceptable for a private beta; a real gateway and a real VPA are required before charging anyone.
+   - Anti-tamper that *is* real: a monotonic forward-only clock (defeats device-clock rollback), an HMAC-signed config asset, and triple-redundant persistence (SQLite + `FlutterSecureStorage` + Hive) with self-healing. Caveat: the HMAC signing key ships inside the binary behind XOR-0x5C obfuscation, so it is obfuscation, not a trust boundary.
 4. **Inter-State GST (IGST)**:
    - The tax engine assumes intra-state supply and always splits 50/50 CGST/SGST. A clinic billing out-of-state patients needs a single IGST line instead.
 5. **Barcode Scanning on Windows**:
    - `mobile_scanner` has no Windows implementation, so the desktop build falls back to manual entry. If desktop scanning matters, a USB wedge scanner already works today (it types the code, and `BarcodeMatcher.normalize` strips the trailing carriage return) — document this rather than adding a dependency.
+6. **Backup Confidentiality**:
+   - `.cpbak` is a plain ZIP. Anyone who obtains one — from the doctor's Drive, a shared folder, or a lost SD card — reads the entire patient database in cleartext JSON. Add real encryption (and key handling) before any public release.
+7. **Working Google Drive OAuth**:
+   - The Drive connector has no OAuth client id and no authorization flow; the UI currently asks the doctor to paste a token by hand and ships a demo-token button. Wire a real OAuth client (and remove the sandbox-token affordance) before advertising Drive sync.
+8. **Inventory Transaction Ledger**:
+   - Dispensing calls `InventoryController.adjustStock(id, -qty)`, mutating `Medicines.currentStock` in place. There is no append-only movement table, so a mis-keyed deduction is unrecoverable and unauditable.
 
 ### Monetization Status
 
-All four `AppFeature` values now gate a real, built feature. Verify this stays true when adding a fifth:
+There are **7** `AppFeature` values. Each names a surface that exists:
 
-| AppFeature | Gated surface | Enforced in |
-| :--- | :--- | :--- |
-| `taxAnalytics` | `ProfitSummaryScreen` + Growth Hub tile | PR #146 |
-| `multiClinicComparison` | `ClinicComparisonScreen` + Growth Hub tile | PR #146 |
-| `customLetterheadBranding` | Logo/signature on prescription PDF | PR #150 |
-| `cloudAutoSync` | Automated cloud backup schedule | PR #151 |
+| AppFeature | Gated surface |
+| :--- | :--- |
+| `taxAnalytics` | `ProfitSummaryScreen` + Growth Hub tile |
+| `multiClinicComparison` | `ClinicComparisonScreen` + Growth Hub tile |
+| `multiClinicManagement` | Clinic creation / management beyond the free allowance |
+| `customLetterheadBranding` | Logo/signature on prescription PDF |
+| `cloudAutoSync` | Automated cloud backup schedule (`PeriodicBackupRunner`) |
+| `bulkExportXlsx` | Bulk XLSX export |
+| `growthHub` | Growth Hub |
+
+> **Important — the enum is cosmetic.** `EntitlementState.isFeatureUnlocked(AppFeature)` **ignores its argument**: its body is effectively `if (isPro) return true; return false;`. All 7 values collapse to a single Pro boolean, so the code cannot enforce per-feature tiers. Do not document or sell tier splits the gate cannot express. The 4 tiers that *are* real are `free`, `proTrial`, `proActive`, `proExpired`; the trial is **14 days** (`defaultTrialDurationDays = 14`) — some comments and a legacy `initializeTrialIfNeeded` still say 30, and are stale. Prices (INR): 1999 annual, 1499 annual inside the 24-hour post-trial offer window, 199 monthly.
 
 Gating philosophy in force: **clinical output is never blocked.** A locked or expired practice always keeps unlimited patients, visits, prescriptions and manual backups; only convenience and intelligence features soft-lock to an upgrade prompt. A lapsed subscription must never strand data the doctor already entered.
 
@@ -732,9 +754,9 @@ For local development, `lib/core/entitlement/entitlement_dev_override.dart` expo
 ### Architectural Invariants (Never Break These)
 - **Never bypass Drift migrations**: Always use `schemaVersion` and `onUpgrade`.
 - **Never add hardcoded colors in widgets**: Always use `Theme.of(context).colorScheme`.
-- **Never store plaintext passphrases**: Always use `SecurityService` / PBKDF2 / Keystore.
+- **Never store plaintext passphrases or keys**: PINs go through `SecurityService` (salted SHA-256); the SQLCipher key lives in `FlutterSecureStorage` (Keystore/Keychain), never in the database or in `SharedPreferences`.
 - **Never commit generated files manually**: Always run `dart run build_runner build --delete-conflicting-outputs`.
-- **Maintain 100% test pass rate**: Always run `flutter test` and ensure all 84+ test suites pass before submitting PRs.
+- **Maintain a green suite**: Always run `flutter test` and ensure all 90 test files pass before submitting PRs.
 
 ---
 *End of ClinicPilot Master Project Handoff & Architecture Guide.*

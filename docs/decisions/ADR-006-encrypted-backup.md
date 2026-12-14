@@ -1,11 +1,33 @@
-# ADR-006: AES-GCM 256-bit Encrypted Local Container Backup (`.cpbak`)
+# ADR-006: AES-GCM 256-bit Encrypted Local Container Backup (`.cpbak`) — NOT IMPLEMENTED
 
 ## Metadata
-- **Status**: Accepted
+- **Status**: Accepted — **NOT IMPLEMENTED** (see *Implementation status* below; the shipped container is a plain, unencrypted ZIP)
 - **Date**: 2026-03-15
 - **Deciders**: Security & Privacy Architecture Team, Lead Mobile Architect, Compliance Officer
 - **Consulted**: Clinical Practice Directors, Medical Data Protection Specialists
 - **Informed**: Core Development Team, Customer Success & Support
+
+---
+
+## Implementation status (2026-12-08)
+
+> **This ADR was accepted but never implemented. The `.cpbak` container that ships today is a plain, unencrypted ZIP.**
+> Everything below this section is preserved verbatim as the historical record of what was *decided*. It does not describe what was *built*.
+
+Verified against the code at commit `8f1e8b9`:
+
+| This ADR specified | What actually ships |
+| :--- | :--- |
+| AES-256 / AES-GCM encrypted `.cpbak` | **No encryption.** `BackupContainerService` hardcodes `isEncrypted: false` (`lib/core/services/backup_container_service.dart:188` — the only write site) and builds a bare `ZipEncoder()` with no password (`:222`). |
+| Password-derived key (PBKDF2 / Argon2), master passphrase | **Absent.** No AES, no PBKDF2, no passphrase anywhere in the backup path. `pubspec.yaml` has no `cryptography`, `encrypt` or `pointycastle` dependency. |
+| SHA-256 as part of a cryptographic protection story | **Integrity only.** The SHA-256 at `:171` (write) and `:310` (verify-before-restore) is a corruption checksum. It provides **zero confidentiality**. |
+| Container safe to carry on a USB drive / email | **Not safe.** A `.cpbak` opens in any unzip tool and contains the full patient database as cleartext JSON (gzip'd `database.json`) plus all media. |
+
+The `encryptToZip` snippet quoted in the Decision section below is real code, but it lives in `ListExportService` and is applied **only to CSV/XLSX list exports** — it is never called on the backup path.
+
+**The threat model is partly addressed by other means.** Database **at rest** is genuinely encrypted with SQLCipher AES-256 (`sqlcipher_flutter_libs ^0.6.8`, 32-byte `Random.secure()` key in `FlutterSecureStorage`; `native.dart` refuses to open the DB on Android if the linked library is not SQLCipher). App lock (PIN/biometric with inactivity timeout) is also real. So an attacker who steals the *device* is covered; an attacker who obtains an *exported backup file* is not.
+
+**Open work** (v0.9.x): backup confidentiality is unshipped and remains a blocker before `.cpbak` can be recommended for external media, email, or third-party cloud transport. Until then, export UX must not claim encryption.
 
 ---
 

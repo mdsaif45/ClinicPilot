@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/entitlement/entitlement_model.dart';
+import '../../../core/entitlement/entitlement_provider.dart';
 import '../../../core/services/app_haptics.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/feature_lock.dart';
 import '../../../core/widgets/sliding_segmented_tabs.dart';
+import '../../settings/presentation/widgets/pro_upgrade_sheet.dart';
 import '../providers/practice_activity_provider.dart';
 import 'widgets/activity_journal_feed.dart';
 import 'widgets/hourly_rush_chart.dart';
@@ -18,6 +22,16 @@ class PracticeActivityScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isProProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Practice Activity')),
+        body: FeatureLockedView(
+          feature: AppFeature.growthHub,
+          onUpgrade: () => ProUpgradeSheet.show(context),
+        ),
+      );
+    }
+
     final state = ref.watch(practiceActivityProvider);
     final range = ref.watch(activityRangeProvider);
     final metric = ref.watch(activityMetricProvider);

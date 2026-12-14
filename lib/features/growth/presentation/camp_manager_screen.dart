@@ -2,13 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/entitlement/entitlement_model.dart';
+import '../../../core/entitlement/entitlement_provider.dart';
 import '../../../core/services/app_haptics.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/custom_badge.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/feature_lock.dart';
 import '../../../core/widgets/metric_strip.dart';
 import '../../../core/widgets/period_selector.dart';
+import '../../settings/presentation/widgets/pro_upgrade_sheet.dart';
 import '../providers/camp_provider.dart';
 import 'add_edit_camp_dialog.dart';
 
@@ -43,9 +47,12 @@ class CampManagerScreen extends ConsumerWidget {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: () {
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(ctx).colorScheme.error,
+                ),
+                onPressed: () async {
                   Navigator.of(ctx).pop();
-                  ref
+                  await ref
                       .read(campNotifierProvider.notifier)
                       .deleteCamp(camp.camp.id);
                   AppHaptics.success();
@@ -59,6 +66,16 @@ class CampManagerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(isProProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Camp Manager & ROI')),
+        body: FeatureLockedView(
+          feature: AppFeature.growthHub,
+          onUpgrade: () => ProUpgradeSheet.show(context),
+        ),
+      );
+    }
+
     final campsAsync = ref.watch(campsStreamProvider);
     final statsAsync = ref.watch(campStatsProvider);
     final theme = Theme.of(context);

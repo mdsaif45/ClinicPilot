@@ -1,5 +1,6 @@
 import 'package:clinic_pilot/core/database/app_database.dart';
 import 'package:clinic_pilot/core/database/database_provider.dart';
+import 'package:clinic_pilot/core/entitlement/entitlement_provider.dart';
 import 'package:clinic_pilot/core/theme/app_theme.dart';
 import 'package:clinic_pilot/features/activity/presentation/practice_activity_screen.dart';
 import 'package:clinic_pilot/features/activity/providers/practice_activity_provider.dart';
@@ -33,6 +34,7 @@ void main() {
 
         final container = ProviderContainer(
           overrides: [
+            isProProvider.overrideWithValue(true),
             databaseProvider.overrideWithValue(db),
             practiceActivityProvider.overrideWith((ref) {
               final range = ref.watch(activityRangeProvider);

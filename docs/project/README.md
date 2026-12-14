@@ -39,7 +39,8 @@ Growth Intelligence > Bureaucratic Clinic Management
 ```
 ClinicPilot/
 ├── android/                 # Android native runner, keystore config, build.gradle.kts
-├── assets/                  # Local vector assets, icons, fonts
+├── ios/ web/ windows/       # Other shipped platform runners (no macos/ or linux/)
+├── assets/                  # App icons (branding/) and the signed app_config.json (config/)
 ├── docs/                    # Project, research, and product documentation
 │   ├── project/             # Engineering guidelines, release signing, progress tracker
 │   │   ├── README.md        # This portal guide
@@ -54,26 +55,34 @@ ClinicPilot/
 │       └── _raw/            # Historical technical FAQs and legacy prompt archives
 ├── lib/
 │   ├── core/                # Shared domain-agnostic foundation
-│   │   ├── database/        # Drift database tables, DAOs, schema migrations
-│   │   ├── design/          # Design tokens (tokens.dart, app_palette.dart)
+│   │   ├── cloud/           # CloudStorageConnector + Drive/WebDAV/local-folder connectors
+│   │   ├── config/          # HMAC-signed remote config (app_config.dart, services)
+│   │   ├── database/        # Drift database tables, DAOs, schema migrations (schemaVersion 18)
+│   │   ├── design/          # Design primitives only: tokens.dart, app_palette.dart, breakpoints.dart
+│   │   ├── entitlement/     # Subscription tiers, trial clock, feature gating
 │   │   ├── providers/       # Global shared Riverpod state providers
-│   │   ├── router/          # GoRouter shell & deep link definitions
+│   │   ├── router/          # GoRouter shell (21 routes, 5-tab StatefulShell)
 │   │   ├── services/        # PDF generation, backup/export, update checkers
 │   │   ├── theme/           # app_theme.dart (exclusive location for color literals)
 │   │   ├── utils/           # String formatters, date utilities, validators
-│   │   └── widgets/         # 28+ reusable high-contrast clinical UI widgets
-│   ├── features/            # Vertical feature slices (presentation + providers)
-│   │   ├── analytics/       # Retention rates, clinic health score, P&L
-│   │   ├── cases/           # 16-section Master Record, complaint severity logs
-│   │   ├── clinics/         # Multi-branch switching, rent prorating, settings
-│   │   ├── consultation/    # Active OPD encounter flow & posology steppers
-│   │   ├── crm/             # Outreach camps, referral networks, Google review pipeline
+│   │   └── widgets/         # 42 reusable high-contrast clinical UI widgets
+│   ├── features/            # 14 vertical feature slices (presentation + providers)
+│   │   ├── activity/        # Cross-entity activity feed
+│   │   ├── cashmemo/        # Cash memo issue, GST split, print/PDF
+│   │   ├── clinical/        # 18-section Master Record, SOAP notes, dental odontogram
+│   │   ├── clinics/         # Multi-branch switching, clinic settings
+│   │   ├── dashboard/       # Daily/monthly operational home
 │   │   ├── expenses/        # Categorized operational expenditures
+│   │   ├── finances/        # Collections, profit views, tax analytics
+│   │   ├── growth/          # Outreach camps, referrals, review pipeline, growth hub
+│   │   ├── inventory/       # Medicines, stock adjustment, dispensing, barcode
+│   │   ├── onboarding/      # First-run setup & plan selection
 │   │   ├── patients/        # Patient directory, search, phone chips
-│   │   ├── posology/        # Remedy lookup, potencies, repetition schedules
-│   │   └── visits/          # Longitudinal visit timelines & cash memos
+│   │   ├── security/        # App lock (PIN/biometric), inactivity timeout
+│   │   ├── settings/        # Profile, backup/restore, subscription, preferences
+│   │   └── visits/          # Longitudinal visit timelines
 │   └── main.dart            # Application entrypoint & initialization
-└── test/                    # 367+ automated unit, widget, and Drift migration tests
+└── test/                    # 90 test files declaring 620 unit, widget, and migration test cases
 ```
 
 ---
@@ -96,10 +105,11 @@ ClinicPilot/
   ```
 - **Schema Version Migrations**:
   - Implement non-destructive migrations in `app_database.dart` using `CREATE UNIQUE INDEX` rather than modifying existing primary keys in place.
-  - Write explicit schema migration verification tests in `test/core/database/` for every incremented schema version.
+  - Write explicit schema migration verification tests in `test/migration_test.dart` for every incremented schema version.
 
 ### 3.3 Design System & Theme Token Rules
 - **Single Source of Truth**:
+  - `lib/core/design/` holds exactly three primitive files — `tokens.dart`, `app_palette.dart`, `breakpoints.dart`. Shared widgets live in `lib/core/widgets/`, and `ThemeData` assembly lives in `lib/core/theme/`.
   - `lib/core/design/tokens.dart`: Governs spacing (`xs=4`, `sm=8`, `md=12`, `lg=16`, `xl=24`, `xxl=32`), border radii (`sm=8`, `md=12`, `lg=16`, `pill=999`), and animation durations (`fast=120ms`, `base=180ms`, `slow=240ms`).
   - `lib/core/design/app_palette.dart`: Governs raw chromatic hex codes.
 - **Zero Color Literals in Feature Code**:
@@ -130,7 +140,7 @@ ALWAYS:
 
 ### 4.1 Branch Naming Protocol
 - `feat/<feature-slug>`: New user-facing capabilities or enhancements (e.g. `feat/pdf-rx-generator`).
-- `fix/<issue-slug>`: Bug fixes or stability patches (e.g. `fix/posology-dialog-overflow`).
+- `fix/<issue-slug>`: Bug fixes or stability patches (e.g. `fix/dispense-dialog-overflow`).
 - `chore/<task-slug>`: Dependency upgrades, CI updates, or refactoring (e.g. `chore/migrate-research-docs`).
 
 ### 4.2 Commit Message Standards
@@ -138,7 +148,7 @@ Commits must explain **WHY** a change was made and the architectural rationale, 
 
 ```bash
 git commit -F - <<'EOF'
-feat(posology): add rapid potency quick-chips in consultation flow
+feat(clinical): add rapid potency quick-chips in the prescription section
 
 Reduces time-per-prescription from 45 seconds to 10 seconds by replacing
 free-text typing with one-tap potency chips (6C, 30C, 200C, 1M). Eliminates
@@ -157,22 +167,23 @@ EOF
 
 ## 5. Testing & Quality Assurance Gates
 
-Quality gates run locally and on GitHub Actions CI (`.github/workflows/verify.yml`):
+Quality gates run locally and on GitHub Actions CI (`.github/workflows/ci.yml`):
 
 1. **Static Analysis**:
    ```powershell
-   flutter analyze
+   flutter analyze --no-fatal-infos
    ```
-   *Gate requirement: Zero warnings, zero errors, zero hints.*
+   *Gate requirement: Zero warnings, zero errors. Infos are reported but non-fatal in CI.*
 2. **Automated Test Suite**:
    ```powershell
    flutter test
    ```
-   *Gate requirement: 100% pass rate across all 367+ automated tests.*
+   *Gate requirement: the full suite (620 declared test cases across 90 files) must pass; CI blocks the merge on any failure.*
 3. **Format Verification**:
    ```powershell
-   dart format --set-exit-if-changed .
+   dart format --output=none --set-exit-if-changed .
    ```
+   CI additionally re-runs `build_runner` and fails if any generated file is stale.
 4. **Dependency CVE Scanning**:
    - Automated `Dependency Review` action scans all pull requests for known CVEs in upstream packages.
 

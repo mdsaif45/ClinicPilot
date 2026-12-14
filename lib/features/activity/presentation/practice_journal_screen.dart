@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/entitlement/entitlement_model.dart';
+import '../../../core/entitlement/entitlement_provider.dart';
 import '../../../core/services/app_haptics.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/feature_lock.dart';
+import '../../settings/presentation/widgets/pro_upgrade_sheet.dart';
 import '../providers/practice_journal_provider.dart';
 import 'widgets/double_activity_ring.dart';
 import 'widgets/journal_item_detail_sheet.dart';
@@ -30,6 +34,16 @@ class _PracticeJournalScreenState extends ConsumerState<PracticeJournalScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(isProProvider)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Journal')),
+        body: FeatureLockedView(
+          feature: AppFeature.growthHub,
+          onUpgrade: () => ProUpgradeSheet.show(context),
+        ),
+      );
+    }
+
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final dayGroups = ref.watch(practiceJournalProvider);

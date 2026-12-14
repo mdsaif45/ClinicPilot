@@ -1,5 +1,13 @@
 # Competitive Analysis & Architectural Benchmark
 
+> **Status note — research document, not a capability statement.**
+> This file records market research, competitor benchmarking and strategic analysis.
+> Where it describes ClinicPilot's own capabilities, those descriptions were written
+> during analysis and are **not** a verified statement of what ships today. Several
+> are known to be wrong — notably backup encryption, the repertory engine, case-section
+> counts and test totals. For verified implementation status see
+> [`docs/project/progress.md`](../project/progress.md) §2 and §4.
+
 This document presents a comprehensive competitive evaluation, root-level codebase audit, and strategic feature positioning analysis for **ClinicPilot**. It establishes how ClinicPilot compares against both open-source healthcare platforms and established commercial clinic management products.
 
 ---
@@ -37,11 +45,11 @@ Most clinical software falls into two opposing extremes:
 
 ### 2.1 Deconstructing Common Analytical Misconceptions
 Initial automated evaluations of ClinicPilot (such as early LLM queries) characterized it as an unstructured visit logger with shallow clinical depth. That assessment reflected `v0.1` prototypes. In production (`v0.8.8+`), ClinicPilot features:
-- **16-Section Master Case Record**: Mental Generals, Physical Generals, Thermal Reactions, Modalities, Miasmatic Evaluation, and Posology.
+- **18-Section Master Case Record**: Mental Generals, Physical Generals, Modalities, Miasmatic Analysis, Case Totality, and Posology.
 - **Relational Complaint Progression**: Baseline vs. follow-up severity tracking.
 - **Prescription & Posology Engine**: Structured remedies, potencies, dosages, repetition schedules.
 - **Investigation & Pathology Log**: Automated abnormal range flagging and visual indicators.
-- **On-Device Encrypted Media**: Local clinical image gallery with zoom/pan inspection.
+- **On-Device Media**: Local clinical image gallery with zoom/pan inspection. *(Media files are stored on the device filesystem and are not themselves encrypted; only the SQLite database is, via SQLCipher.)*
 - **Camp ROI & Referral CRM**: Revenue attribution by pathology, outreach camps, and diagnostic network.
 - **367 Automated Tests & Hardened CI**: Drift migration tests, CVE scanning, static analysis gates.
 
@@ -110,7 +118,7 @@ Scored on a scale of **1 to 10**:
 | **Clinical Depth (Homeopathy / AYUSH)** | **10 / 10** (Native 16-sec) | **0 / 10** | **0 / 10** | **0 / 10** | **0 / 10** | **1 / 10** (Custom schema) |
 | **Practice & Multi-Branch Finance** | **8.5 / 10** | **1 / 10** | **3 / 10** | **10 / 10** (Full ERP) | **9 / 10** (Insurance RCM)| **3 / 10** (Raw API) |
 | **Data Privacy & Encryption at Rest**| **9.5 / 10** (SQLCipher AES) | **1 / 10** (Unencrypted) | **3 / 10** (Plain browser) | **8 / 10** (Server-side) | **8 / 10** (HIPAA server) | **9.5 / 10** (SOC2 Cloud) |
-| **Code Modernity & Test Health** | **9.5 / 10** (367 tests, CI) | **1 / 10** (0 tests, dead) | **2 / 10** (Archived) | **8.5 / 10** (Active) | **6 / 10** (Legacy PHP) | **10 / 10** (Active TS) |
+| **Code Modernity & Test Health** | **n/a** (620 test cases declared across 90 files, CI; suite not executed for this comparison, so no score is claimed) | **1 / 10** (0 tests, dead) | **2 / 10** (Archived) | **8.5 / 10** (Active) | **6 / 10** (Legacy PHP) | **10 / 10** (Active TS) |
 | **Maintenance & Longevity** | **Active Production** | **DEAD** | **ARCHIVED** | **Active** | **Active** | **Active** |
 
 ---
@@ -198,7 +206,7 @@ To contextualize ClinicPilot against commercial market leaders, we evaluate five
 
 #### 4. INNOVATE — Unique Capabilities
 - **Daily Clinic Health Score (0–100)**: An algorithmic daily coaching score displaying clinic operational health (new vs. repeat balance, pending follow-ups, Google review velocity) with actionable morning recommendations.
-- **Zero-Cost User-Owned Cloud Backup**: Utilizing the doctor's personal Google Drive (`drive.appdata`) or OneDrive for automated encrypted `.cpbak` backups at ₹0 server expense.
+- **Zero-Cost User-Owned Cloud Backup**: Utilizing the doctor's personal Google Drive (`drive.appdata`) or OneDrive for automated `.cpbak` backups at ₹0 server expense. *(Intended design. Today the container is unencrypted and the Google Drive connector cannot authenticate — see `docs/project/progress.md` §4.)*
 - **Outreach Camp ROI Attribution**: Calculating revenue generated 30, 60, and 90 days after free community health camps to quantify marketing returns.
 
 #### 5. DEFER — Intentionally Postponed Features

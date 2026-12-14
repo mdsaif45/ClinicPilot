@@ -5,6 +5,10 @@
 
 ---
 
+> **Status: NOT IMPLEMENTED (in part).** This is a vision and positioning document. Several capabilities described below are intent, not shipped reality. Not built in the codebase today: the repertory / totality-scoring engine (repertorization is free-text capture plus a small curated remedy autocomplete — no rubric database, no materia medica dataset, no scoring), ESC/POS thermal and label printing (printing is the OS print dialog / PDF only), peer-to-peer Wi-Fi sync, the inventory-transaction ledger and cost-of-goods / medicine-cost deduction in net profit, IGST and multi-currency, and HL7 FHIR export. Backups are **not encrypted**: the `.cpbak` container is a plain ZIP (gzipped JSON plus media, cleartext) with a SHA-256 integrity checksum only — database encryption at rest (SQLCipher AES-256) is real, but it protects the on-device database, not the backup file. Google Drive backup ships but **cannot complete an OAuth sign-in** in its current state. See [docs/roadmap/roadmap.md](../roadmap/roadmap.md) for the backlog and sequencing.
+
+---
+
 ## 1. The Core Vision
 
 The global healthcare software industry is obsessed with the enterprise: multi-specialty hospital chains, complex billing bureaucracy, insurance claim clearance houses, and venture-funded telemedicine conglomerates. In their wake, a massive, vibrant, and foundational segment of healthcare has been systematically neglected: **the independent solo outpatient practitioner**.
@@ -81,31 +85,31 @@ graph TD
     B --> B1[Account for location-specific rent & costs]
     B --> B2[Compare clinic ROI side-by-side]
     
-    C --> C1[Structured 17-section case sheet in 3 mins]
+    C --> C1[Structured 18-section case sheet in 3 mins]
     C --> C2[Visual symptom progression timelines]
     
     D --> D1[100% offline local SQLite architecture]
     D --> D2[Zero mandatory monthly cloud bills]
     
     E --> E1[SQLCipher AES-256 local database]
-    E --> E2[Doctor-owned Google Drive & local backup]
+    E --> E2[Doctor-owned local & folder backup<br>planned: encrypted container, working Drive auth]
 ```
 
 ### Pillar 1: Maximize Profit-Per-Clinic
-- **Unit Economics over Gross Headcount**: General clinic apps report gross collections, giving a false sense of success. ClinicPilot automatically deducts clinic-specific fixed overhead (monthly rent, electricity, clinic attendant tips) and variable medicine costs to report **True Net Profit per Location**.
+- **Unit Economics over Gross Headcount**: General clinic apps report gross collections, giving a false sense of success. ClinicPilot's goal is to deduct clinic-specific fixed overhead (monthly rent, electricity, clinic attendant tips) and variable medicine costs to report **True Net Profit per Location**. *Not yet built: cost-of-goods deduction and accrued-rent allocation in the net-profit figure — today only the clinic comparison view prorates rent, and medicine cost is not subtracted anywhere.*
 - **The "Drop or Double Down" Decision**: Empowers the doctor to evaluate within 90 days whether a branch clinic is compounding or draining working capital.
 
 ### Pillar 2: Eliminate Patient Record Loss
 - **The Paper Dilemma**: Solo doctors rely on physical paper diaries or index cards. Paper diaries get water-stained, misfiled, lost during clinic moves, and are impossible to search across years of visits.
-- **Sub-Second Case Retrieval**: Search by patient name, mobile number, unique code, or chief complaint in under 200 milliseconds. Instant access to the patient's constitution, baseline remedies, past aggravations, and family miasmatic history.
+- **Sub-Second Case Retrieval**: Search by patient name, mobile number, unique code, or chief complaint, targeting sub-200-millisecond response. Instant access to the patient's constitution, baseline remedies, past aggravations, and family miasmatic history. *Repertorial totality scoring is a roadmap item, not a shipped engine — case totality is captured as free text.*
 
 ### Pillar 3: Zero SaaS Subscription Overhead
 - **The Anti-SaaS Model**: Independent clinics in emerging markets run on thin operating margins. Monthly cloud subscriptions ($30–$80/month or ₹2,500–₹6,000/month) charged by enterprise EHRs represent 20–40% of their net monthly profit.
-- **Forever Local**: ClinicPilot is permanently functional on-device for free. Value-added upgrades (e.g. specialized prescription branding or cloud backup) are priced at an accessible micro-tier (₹199/month), which is fully recouped if the app prevents even one patient drop-off per month.
+- **Forever Local**: ClinicPilot is permanently functional on-device for free. Value-added upgrades (e.g. specialized prescription branding or cloud backup) are priced at an accessible micro-tier (₹199/month, or ₹1,999/year, after a 14-day Pro trial), which is fully recouped if the app prevents even one patient drop-off per month.
 
 ### Pillar 4: Total Privacy & Data Sovereignty
 - **Patient Trust**: Homeopathic case taking probes deeply intimate personal data: psychological traumas, marital conflicts, sexual history, fears, and childhood patterns.
-- **Zero Third-Party Exposure**: In an era of data harvesting and digital health aggregators, ClinicPilot guarantees that patient clinical data never touches a centralized corporate server. Data is stored in encrypted SQLite on the doctor’s physical phone.
+- **Zero Third-Party Exposure**: In an era of data harvesting and digital health aggregators, ClinicPilot keeps patient clinical data off any centralized corporate server by default. Data is stored in a SQLCipher AES-256 encrypted SQLite database on the doctor's physical phone, with the key held in the platform secure store. *Note: that database key is independent of the PIN/biometric app lock, and exported backup containers are not encrypted — see the status banner above.*
 
 ---
 
@@ -173,4 +177,4 @@ Every feature introduced into ClinicPilot must demonstrably move one or more of 
 | **Consultation Speed** | Time required to open case, log symptoms, dispense, and generate bill | 8–10 minutes (Paper + Mental) | **< 3 minutes** |
 | **Patient Retention Rate** | Percentage of new acute/chronic patients returning for follow-up #1 & #2 | ~25% | **> 70%** |
 | **Google Review Volume** | Verified 5-star Google Business profile reviews | < 10 reviews | **100+ reviews within 12 months** |
-| **Data Integrity & Availability** | Uptime and instant access to historical charts without internet | Fragile physical paper registers | **100% offline, 0ms latency, encrypted** |
+| **Data Integrity & Availability** | Uptime and instant access to historical charts without internet | Fragile physical paper registers | **100% offline, sub-second access, encrypted at rest (and, as a roadmap target, encrypted backups)** |

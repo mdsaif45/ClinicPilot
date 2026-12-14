@@ -5,6 +5,18 @@
 
 ---
 
+> ### Scope status — what is built and what is intent
+>
+> This is a **domain and scope document**. It describes the clinical model ClinicPilot targets, not a feature list of the shipped app. Specifically:
+>
+> - **§4 Repertorization Architecture & Totality Engines is NOT IMPLEMENTED.** There is no repertory engine, no rubric database, no full-text rubric index, no remedy grading data, no Kent/Boenninghausen/Boger methodology engine and no totality scoring code. What ships is free-text capture on the Case Totality section (`repertoryUsed`, `rubricsSelected`, `repertorialResult`) plus a hardcoded ~50-name Latin remedy autocomplete list. There is no materia medica dataset.
+> - **§5.2's follow-up decision framework and §5.3's remedy-relationship matrix are NOT IMPLEMENTED.** Follow-up and outcome data are captured as structured fields; the interpretation tables below are clinical reference material for the physician, not automation in the app.
+> - Potency scales, dispensing vehicles, miasmatic tagging and the 18-section case record (§2, §3, §4.3, §5.1) are modelled in the shipped data structures.
+>
+> Backlog and sequencing for the unbuilt items: **`docs/roadmap/roadmap.md`**. Section-by-section detail of what actually persists: **`docs/architecture/clinical-case-engine.md`**.
+
+---
+
 ## 1. Domain Overview & Philosophical Foundation
 
 Homeopathy is a system of holistic, individualized medicine established by Dr. Samuel Hahnemann in 1796, governed by the primary therapeutic law: ***Similia Similibus Curentur*** (*"Let likes be cured by likes"*). 
@@ -76,13 +88,15 @@ Solo practitioners dispense remedies directly in their consultation chambers. Cl
 
 ---
 
-## 4. Repertorization Architecture & Totality Engines
+## 4. Not built — proposed design: Repertorization Architecture & Totality Engines
 
-The core intellectual challenge of homeopathic practice is finding the single curative remedy (*Simillimum*) from among thousands of possibilities. ClinicPilot provides a high-speed, on-device repertory engine built on relational rubric indexes:
+> **Status: NOT IMPLEMENTED.** None of this exists in the codebase. There is no repertory engine, no rubric database, no full-text index, no remedy grading data and no scoring code. It is kept here as a design sketch for future work, not as a description of the app. What ships on the Case Totality section is free-text capture. §4.3 (miasmatic classification) is the exception — miasmatic tagging is a real case-record section; only the remedy-spectrum *filtering* described at the end of it is unbuilt.
+
+The core intellectual challenge of homeopathic practice is finding the single curative remedy (*Simillimum*) from among thousands of possibilities. The intended design is a high-speed, on-device repertory engine built on relational rubric indexes:
 
 ```mermaid
 flowchart TD
-    CS[Patient Case Observation] --> ST[17-Section Symptom Triage]
+    CS[Patient Case Observation] --> ST[18-Section Symptom Triage]
     ST --> RSearch[Fast Full-Text Rubric Search]
     
     subgraph Repertory Methodologies
@@ -101,7 +115,7 @@ flowchart TD
 ```
 
 ### 4.1 Symptom Hierarchies: Kent vs. Boenninghausen vs. Boger
-ClinicPilot allows the physician to filter and prioritize rubrics according to the classical school matching the case:
+*(Design sketch — not implemented.)* The intent is to let the physician filter and prioritize rubrics according to the classical school matching the case:
 
 1. **The Kentian Methodology (Dr. J.T. Kent)**:
    - **Hierarchy**:
@@ -119,8 +133,8 @@ ClinicPilot allows the physician to filter and prioritize rubrics according to t
 3. **The Boger-Boenninghausen Approach (Dr. C.M. Boger)**:
    - Emphasizes **Pathological Generals**, tissue affinities, chronological progression of disease states, and prominent modalities.
 
-### 4.2 Totality Scoring Algorithm
-When rubrics are pinned to an active case, ClinicPilot evaluates candidate remedies using a composite scoring algorithm:
+### 4.2 Totality Scoring Algorithm (proposed — no scoring code exists)
+*(Design sketch — not implemented.)* The proposed model: when rubrics are pinned to an active case, candidate remedies would be evaluated using a composite scoring algorithm:
 
 $$\text{Totality Score}(R) = w_c \cdot \text{Coverage}(R) + \sum_{i=1}^{N} \text{Grade}(R, r_i) \cdot \text{HierarchyWeight}(r_i)$$
 
@@ -133,7 +147,7 @@ Where:
   - Particular / Local Modality: $1.0\times$
 - $w_c$ is a penalty/bonus factor ensuring that a remedy covering all rubrics ranks above a remedy covering only one rubric with high intensity.
 
-### 4.3 Miasmatic Classification & Triage
+### 4.3 Miasmatic Classification & Triage *(partially built)*
 Hahnemann identified chronic disease progression as stemming from underlying constitutional dyscrasias (*Miasms*). ClinicPilot provides an integrated miasmatic evaluation tag:
 
 ```
@@ -155,7 +169,7 @@ Hahnemann identified chronic disease progression as stemming from underlying con
 │ (Mixed)     │ emaciation, changeability │ allergies, ringworm, wandering mind│
 └─────────────┴───────────────────────────┴───────────────────────────────────┘
 ```
-In ClinicPilot, remedies can be filtered by their predominant anti-miasmatic spectrum (e.g. *Anti-Psoric: Sulphur, Calcarea Carb*; *Anti-Sycotic: Thuja, Medorrhinum*; *Anti-Syphilitic: Mercurius, Nitric Acid*; *Anti-Tubercular: Tuberculinum, Bacillinum*).
+Miasmatic assessment is captured as a dedicated section of the case record. Filtering *remedies* by their predominant anti-miasmatic spectrum is **not implemented** — it depends on a materia medica dataset that does not exist (e.g. *Anti-Psoric: Sulphur, Calcarea Carb*; *Anti-Sycotic: Thuja, Medorrhinum*; *Anti-Syphilitic: Mercurius, Nitric Acid*; *Anti-Tubercular: Tuberculinum, Bacillinum*).
 
 ---
 
@@ -175,7 +189,7 @@ True Healing Proceeds:
 ```
 
 ### 5.2 Follow-Up Clinical Scenarios & Prescribing Guidelines
-During follow-up visits, ClinicPilot presents the doctor with an automated decision framework based on Hahnemann's and Kent’s *Twelve Observations*:
+ClinicPilot captures follow-up and outcome data as structured case-record sections. The decision framework below, based on Hahnemann's and Kent’s *Twelve Observations*, is **clinical reference material for the physician — it is not automated by the app**; no code evaluates the patient state or suggests a scenario:
 
 ```mermaid
 flowchart TD
@@ -208,4 +222,4 @@ Homeopathic materia medica exhibits intricate inter-remedy relationships:
 - **Inimical (Incompatible) Remedies**: Interfere with each other and cause discordance if prescribed in close sequence (e.g. *Causticum* and *Phosphorus*; *Apis Mellifica* and *Rhus Toxicodendron*).
 - **Antidotes**: Neutralize excessive medicinal aggravations or toxic effects (e.g. *Camphora* as a universal herbal antidote; *Coffea Cruda* neutralizing *Nux Vomica*).
 
-ClinicPilot maintains an on-device relational matrix of these interactions, surfacing proactive warnings if a newly selected remedy conflicts with the patient's recently active prescription.
+> **Status: NOT IMPLEMENTED.** ClinicPilot does **not** hold a relational matrix of complementary, inimical or antidote relationships, and raises no conflict warnings when a remedy is prescribed. There is no materia medica dataset in the app — remedy entry is a free-text field backed by a hardcoded ~50-name Latin autocomplete list. The relationships above are reference material for the physician. See `docs/roadmap/roadmap.md`.
